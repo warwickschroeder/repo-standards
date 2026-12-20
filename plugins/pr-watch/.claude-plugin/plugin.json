@@ -1,0 +1,14 @@
+{
+  "name": "pr-watch",
+  "version": "0.1.0",
+  "description": "A pane of your open pull requests in the session's GitHub repo and their CI state, with a notification when one goes green or fails.",
+  "author": {
+    "name": "Warwick Schroeder",
+    "url": "https://github.com/warwickschroeder"
+  },
+  "homepage": "https://github.com/warwickschroeder/repo-standards",
+  "repository": "https://github.com/warwickschroeder/repo-standards",
+  "license": "MIT",
+  "keywords": ["pull-request", "ci", "github", "checks", "pane"],
+  "types": "./types/index.d.ts"
+}
