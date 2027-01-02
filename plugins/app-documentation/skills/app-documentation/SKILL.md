@@ -73,7 +73,7 @@ Two rules carry most of the value:
 
 ### Phase 5 — Derive the guide
 
-Guides are organised **by workflow, never by part** — a user's job crosses parts (upload → held → approved → download spans three modules), and a guide with a chapter per module is the org chart, not the job.
+Guides are organised **by workflow, never by part**. A user's job crosses parts (submit → held → approved → paid spans three modules), and a guide with a chapter per module is the org chart, not the job.
 
 1. **Name the audiences.** One guide per *audience type*, not per role: the people who do the work, the operators who run the platform, the developers who call the API. Roles within an audience become **badges**, not separate guides.
 2. **Where roles are cumulative, document each task once, under the lowest role that can do it** — `[Reviewer+]` means Reviewer and everything above. This is the difference between one maintainable guide and three drifting copies of the same workflow.
@@ -87,12 +87,12 @@ Diagrams and screenshot placeholders belong here more than in the part docs: `re
 
 Docs rot silently, and a stale doc is trusted exactly as much as a fresh one until it burns someone. Run the mechanical gates first — every path the doc names exists, every constant it quotes is still declared, every route in its API table is still registered, every part has a doc and every doc has a part — then the judgement pass: does *How it works* still describe the current design, or the one from two refactors ago? Report drift as a table (**Doc says / Code says / Fix**) before changing anything, so the user sees the scale. Full procedure in `reference.md` §8.
 
-Then classify what this run taught you. **Repo-specific** → the repo's `.claude/app-documentation/profile.md` gotcha log. **Generalizable** → `~/.claude/app-documentation/lessons.md` always, and the plugin's own `reference.md` §9 when the `repo-standards` checkout is on this machine. If nothing generalised, say so — silence is indistinguishable from skipping the phase.
+Then classify what this run taught you. **Repo-specific** → the repo's `.claude/app-documentation/profile.md` gotcha log. **Generalizable** → `~/.claude/app-documentation/lessons.md` always, and the plugin's own `reference.md` §9 when the `repo-standards` checkout is on this machine. That repo is public, so a lesson there never names or describes the project it came from. If nothing generalised, say so: silence is indistinguishable from skipping the phase.
 
 ## Non-negotiables
 
 - **Grounded, never recalled.** Every route, status, constant, limit, config key, default and control label is read from source as it is written. Uncertainty is resolved by opening the file, not by hedging the sentence.
-- **Say what is *not* there when the absence is surprising.** "There is no retry — a failed translation stays Failed until resubmitted" is one of the most useful sentences in a doc. A doc that simply omits it reads identically to one that never checked.
+- **Say what is *not* there when the absence is surprising.** "There is no retry: a failed payment stays Failed until resubmitted" is one of the most useful sentences in a doc. A doc that simply omits it reads identically to one that never checked.
 - **Explain the why, not only the what.** A Reference section with no Explanation is a schema dump with a nicer font. If a design choice would make a reader ask "why not the obvious way?", answer it.
 - **Delete inapplicable template sections.** Never carry a heading whose body is "not applicable".
 - **One part, one doc; one doc, one part.** No orphan docs, no undocumented part, and the index lists exactly what exists.
@@ -127,7 +127,7 @@ Then classify what this run taught you. **Repo-specific** → the repo's `.claud
 - **Partitioning by folder instead of by ownership.** Three folders that share one table are one part; one folder holding two unrelated data models is two.
 - **A guide with a chapter per module.** The user does not know your modules and their job crosses them. Organise by what they are trying to do.
 - **Duplicating a workflow under every role that can perform it.** Cumulative roles mean one badged section; three copies drift within a month.
-- **Quoting a control label from memory** — "Submit" when the button says "Start translation". One wrong label and the reader stops trusting the file.
+- **Quoting a control label from memory**: "Submit" when the button says "Send for approval". One wrong label and the reader stops trusting the file.
 - **Carrying "not applicable" headings** so every doc in the repo apologises for the same absent feature.
 - **Writing the guide first** because it is more fun, then discovering the thresholds and branches were guessed.
 - **Leaving the index stale** — a part list that no longer matches `src/` is the first thing a new reader tests, and the first thing that tells them the docs cannot be trusted.

@@ -114,26 +114,11 @@ upstream step produces:
 > distilled token system takes. **Your tokens come from your Claude Design
 > handoff bundle, not from here.**
 
-- **Dark-only, "blueprint at midnight":** deep cool navy, **never pure black or
-  pure grey** — cool-tinted surface tokens; no theme switcher.
-- **No-Line Rule:** never use 1px solid borders for sectioning;
-  `--color-border` is `transparent`. Define boundaries with **surface tonal
-  shifts** (higher tone = closer to viewer). Dashed affordances on genuine drop
-  targets are the only sanctioned exception.
-- **No dividers** in cards/lists — separate with vertical whitespace and tonal
-  hover.
-- **Surface hierarchy:** overlay base `surface-container-lowest` → `surface`
-  (app bg) → `surface-container-low` → `surface-container` (cards) →
-  `surface-container-high` (overlays/inputs) → `surface-container-highest`.
-- **Radius hierarchy:** `sm` (0.125rem) for data cells; `xl` (0.75rem) for
-  dashboard containers. Don't default everything to 0.25rem.
-- **Typography:** a display/headline family (Manrope) + a body/label family
-  (Inter) + a mono family (JetBrains Mono) for identifiers/numbers/`kbd` hints.
-  **Tabular lining for all numbers.**
-- **Primary CTAs:** a signature 135° gradient as a custom `variant="gradient"`
-  (shadcn's default solid fill doesn't cover it). Cards are transparent-bordered
-  surfaces that lift via background color only. Overlays sit on
-  `--color-popover` with a deep diffuse shadow.
-- **shadcn ↔ tokens:** `background`=surface, `card`=surface-container,
-  `popover`=surface-container-high, `primary`=accent,
-  `secondary`=surface-container-highest, `muted`=surface-container-low.
+- **Light and dark sets:** warm, paper-toned surfaces, never pure white; the theme follows the system setting.
+- **One border rule:** a 1px line from `--color-border` separates sections. Shadows are only for things that float.
+- **Dividers** between list rows, none between cards, which are separated by space.
+- **Surface hierarchy:** `surface-page` (app background) → `surface-card` (cards) → `surface-raised` (menus and inputs) → `surface-overlay` (dialogs).
+- **Radius hierarchy:** `sm` (0.25rem) for inputs; `lg` (0.625rem) for cards. Don't default everything to one value.
+- **Typography:** one family (Source Sans 3) for headings and body, plus a mono family (Source Code Pro) for identifiers. Tabular figures in every table.
+- **Primary CTAs:** an accent fill with its own hover token, as a custom `variant="cta"`. Overlays sit on `--color-popover` with one shadow token.
+- **shadcn ↔ tokens:** `background`=surface-page, `card`=surface-card, `popover`=surface-raised, `primary`=accent, `secondary`=surface-raised, `muted`=surface-page.

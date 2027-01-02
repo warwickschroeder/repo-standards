@@ -104,7 +104,7 @@ The register is only worth what its currency is worth. Write it from [`template-
 - **Every adoption decision lands in the register in the same change that makes it.** A decision agreed in conversation and not written down does not survive the session.
 - **When an area finishes adopting, move it from Adopting to Adopted** and record the date. A register full of stale *Adopting* rows tells the next agent nothing.
 - **Record the why, especially for Declined.** "Declined — the app is one deployable with three teams on it; module extraction was costed at six weeks against no delivery pressure" survives a change of mind far better than "Declined". The next agent will find the deviation and want to fix it; the sentence is what stops them.
-- **Transitional states get an end state**, not just a status. "Adopting — Upload and Approvals extracted; five modules still coupled; end state is all seven behind the event bus."
+- **Transitional states get an end state**, not just a status. "Adopting: Orders and Billing extracted; three modules still coupled; end state is all five behind the event bus."
 
 Record the **stack decisions** (§3) in the same file — persistence engine, auth mechanism, client framework, and the rest. They are the other half of what a future agent needs and has no way to infer safely.
 

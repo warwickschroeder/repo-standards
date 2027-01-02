@@ -15,7 +15,7 @@ modules beyond them.
    and **never** queries the producer's schema. This can be a dedicated module
    (e.g. a `Dashboard` serving read-only aggregates) **or** — more often in
    practice — the read-model living *inside* whichever module needs it (a search
-   index fed by translation events, a roles mirror a notifier uses to resolve
+   index fed by order events, a roles mirror a notifier uses to resolve
    recipients, a usage ledger fed by consumption events). The pattern is "mirror
    via events + local read model", not "one folder called read-model".
 

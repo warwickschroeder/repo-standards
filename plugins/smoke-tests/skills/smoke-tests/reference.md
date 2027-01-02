@@ -86,9 +86,9 @@ Where a runbook case already walks the journey, **copy its actions into the smok
 
 ```markdown
 14. **The reshaped responses didn't break the ordinary path.** *(from `TC-DEL-S1`, `TC-DEL-T3`)*
-    Upload a file → **Library** → open it → **Delete** → confirm **Delete document** → **Deleted documents**: it is listed → **Restore** → **Library**: it is back.
-    Then delete two more, tick both on **Deleted documents**, and use the selection bar's **Restore**.
-    **Expect:** the row leaves and returns each time; the bar reads "2 documents selected" and both come back. Both responses changed shape this release, so a clean pass here **is** the test.
+    Add a contact → **Contacts** → open it → **Remove** → confirm **Yes, remove** → **Bin**: it is listed → **Restore** → **Contacts**: it is back.
+    Then remove two more, tick both in the **Bin**, and use **Restore selected**.
+    **Expect:** the row leaves and returns each time; the page reads "2 selected" and both come back. Both responses changed shape this release, so a clean pass here **is** the test.
 ```
 
 Not this:
@@ -108,7 +108,7 @@ The cost is a second copy of the journey that can drift from the runbook's. That
 A smoke test is read once and then it is history. If the change introduces behaviour a tester should check **forever**, it belongs in the runbook. Flag it inline, right where you noticed it:
 
 ```markdown
-> *Runbook gap:* `document-library.md` `TC-LIB-T3` doesn't cover which controls disable during a search. Add it.
+> *Runbook gap:* `contacts.md` `TC-CON-T3` doesn't cover which controls disable during a search. Add it.
 ```
 
 Then offer to write the case. If the repo keeps runbook cases 1:1 with e2e specs, the case ships with its spec test — a documented case nothing runs is silent rot.
@@ -124,12 +124,12 @@ A release smoke test whose steps are **all** novel means one of two things: the 
 Three lines. Title, action, Expect.
 
 ```markdown
-9. **An over-long project tag is refused.**
-   **Admin › Project tags** → paste 101 characters into **New tag name** → **Add tag**.
-   **Expect:** `name must be at most 100 characters.` No tag created. 100 characters still works.
+9. **An over-long category name is refused.**
+   **Settings › Categories** → paste 61 characters into **Name** → **Create category**.
+   **Expect:** `Name can be up to 60 characters.` No category created. 60 characters still works.
 ```
 
-- **Title** — what it *proves*, in plain words. Not "test the tag cap"; a claim that can be true or false.
+- **Title**: what it *proves*, in plain words. Not "test the length cap"; a claim that can be true or false.
 - **Action** — a click path (`**A › B** → **C**`) or a command, written out in full. Exact control names. No prose around it, and **never a pointer to a case in another document** — if a runbook already walks it, copy the path in (§3).
 - **Expect** — the one observable outcome. Quote exact error strings; name the column if the check is in the database.
 
@@ -147,7 +147,7 @@ A tester selects a command and pastes it. Anything that needs assembling first i
 
 | Bad | Why | Good |
 | --- | --- | --- |
-| "Check that validation works" | no pass condition | "**Expect:** `name must be at most 100 characters.` No tag created." |
+| "Check that validation works" | no pass condition | "**Expect:** `Name can be up to 60 characters.` No category created." |
 | "This was a bug because the endpoint never trimmed…" | rationale, not instruction | delete it; it belongs in the PR |
 | "Click the Sync button" | invented from memory | read the component; it may be an icon button with a state-dependent tooltip |
 | "Run `TC-DEL-S1` end to end" | sends the tester to another document | write the click path out; keep `*(from TC-DEL-S1)*` as provenance |
@@ -181,7 +181,7 @@ Three recurring cases. All are legitimate; inventing a screen instead is not.
 **Something one session can't produce.** A concurrent race, a row that predates the change, an identity the persona roster doesn't offer, a file that has become unreadable. Drive it with an out-of-band database write or a raw API call carrying whatever the repo's test-auth mechanism uses. Example — forcing a read failure without touching storage:
 
 ```sql
-UPDATE search."Documents" SET "SourceBlobPath" = 'missing/nothing.txt', "ContentIndexedAt" = NULL WHERE "FileName" = '<your file>';
+UPDATE files."Attachments" SET "StoredPath" = 'missing/nothing.txt', "ReadAt" = NULL WHERE "FileName" = '<your file>';
 ```
 
 **One app instance, one signed-in session** stays the rule. Never a second browser, profile, device or tab. A scenario that genuinely needs two live sessions — a true concurrency race — is a signal to cover it with an integration test: say so rather than writing a step nobody can run.

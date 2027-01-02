@@ -313,7 +313,7 @@ Rules that hold across **all** options:
 - **Cross-cutting constants & value types** — paging caps + a `PagedResult<T>`
   (§13), shared sort options, health-check tag/name constants, and the
   integration-seam keys + mode values (§6.6).
-- **Read-only infrastructure seams** — e.g. an `IDocumentContentSource` that hands
+- **Read-only infrastructure seams**, e.g. an `IAttachmentReader` that hands
   a consumer the *bytes* of a blob another module owns **without** exposing that
   module's schema (R8). This is the line R20 draws: a **read-only infrastructure**
   accessor may live in `Core`; a **business** service interface (`IOrderService`,

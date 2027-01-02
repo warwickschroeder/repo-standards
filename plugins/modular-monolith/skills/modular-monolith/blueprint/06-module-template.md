@@ -150,7 +150,7 @@ public static class <Feature>Endpoint
 }
 ```
 
-> **Scope to the access boundary, which is not always the individual user.** Personal data (a user's notifications, settings, private drafts) is owned by the user, so its owner id is the user's id. But many domains are **workspace/tenant-shared**: every member sees the same records, subject to role (e.g. *reviewer+ sees all; others see published + their own*). There the owner is the workspace, plus a role gate. Pick the boundary the requirements dictate, apply it **consistently** on every read through a shared query helper (e.g. `.VisibleTo(currentUser)`) rather than hand-written `Where` clauses that drift, and **record any workspace-shared decision in `docs/ROADMAP.md`**. The rule that never bends: **every query is scoped to *some* boundary, never the whole table.**
+> **Scope to the access boundary, which is not always the individual user.** Personal data (a user's notifications, settings, private drafts) is owned by the user, so its owner id is the user's id. But many domains are **workspace/tenant-shared**: every member sees the same records, subject to role (e.g. *managers see all; others see published + their own*). There the owner is the workspace, plus a role gate. Pick the boundary the requirements dictate, apply it **consistently** on every read through a shared query helper (e.g. `.VisibleTo(currentUser)`) rather than hand-written `Where` clauses that drift, and **record any workspace-shared decision in `docs/ROADMAP.md`**. The rule that never bends: **every query is scoped to *some* boundary, never the whole table.**
 
 > **The key is the owner of the data, never the person acting.** The ownership boundary is decided in §3, and `ICurrentUser` carries both ids (§4.4). The sample filters on `OwnerId`, which is the user's id in a per-user app and the tenant's id (a household, team or workspace) in a shared one, so the same code stays right if a per-user app later becomes shared. Every row, durable event and push address carries the owner (§7, Notifications); `UserId` is for audit and the person's own sign-ins. Take the owner from the token, never from the request. Switching an app keyed on the user id over to shared data later touches every table, every event contract, push addressing and any stored event payloads, while an owner column that happens to equal the user id costs nothing.
 
@@ -209,21 +209,21 @@ Traffic that is safe to lose (a push, job progress, a replay request or its answ
 
 ### 6.6 Config-switched external-service seams
 
-Any dependency the app **doesn't own** — cloud storage, a translation/AI provider,
-an email sender, a managed search index, a provider-owned reference list — sits
+Any dependency the app **doesn't own** (cloud storage, a geocoding/AI provider,
+an email sender, a managed search index, a provider-owned reference list) sits
 behind a **config-switched seam**, never called directly. This is R28(c) (provider
 data) generalised to *every* external service, and in practice it's one of the
 most-used patterns in a real app, so treat it as first-class:
 
-- **An interface in the owning module** (or in `Core` only if genuinely shared —
-  e.g. a read-only content source, §4.7): `IBlobStore`, `ITranslator`,
-  `IEmailSender`, `ISearchIndex`, `ILanguageCatalog`, …
+- **An interface in the owning module** (or in `Core` only if genuinely shared,
+  e.g. a read-only file source, §4.7): `IFileStore`, `IGeocoder`,
+  `IEmailSender`, `ISearchIndex`, `ICurrencyList`, …
 - **A `Fake` (or emulator) implementation for tests and offline dev**, so the whole app boots and every test runs **offline** with no cloud credentials. The test host and the dev AppHost (the paragraph after the sample) select it explicitly; it is never what a missing or mistyped setting falls back to, because a fallback to Fake serves made-up output to real users while health shows green.
 - **`Off` for an optional user-facing feature**, and the default when its mode is not set: the feature is absent, its endpoints answer 503 and the client hides it. A seam the app cannot run without has no `Off`, so a missing mode stops startup instead.
 - **A real adapter** behind the same interface for deployed environments; it picks
   its own auth (dev shared-key/emulator vs. managed identity in prod) *inside* the
   seam, so nothing above it knows or cares.
-- **One switch per seam**, read from config under a single `Integrations:*` namespace, with **named constants** (R27) for both the keys and the mode values, never scattered strings. A seam may have more than two modes (e.g. `Off | Fake | Postgres | Azure`).
+- **One switch per seam**, read from config under a single `Integrations:*` namespace, with **named constants** (R27) for both the keys and the mode values, never scattered strings. A seam may have more than two modes (e.g. `Off | Fake | Local | Azure`).
 - **The mode is checked against the declared set at startup, and anything else fails fast**, naming the key, the value and the accepted values. **Production refuses `Fake`** in the Host's fail-fast config guards (§5), the same way it refuses a wildcard `AllowedHosts`; the guard reads the seam keys from the one constants home, so a new seam is covered without editing it.
 - **An LLM or other slow remote model seam needs four more things.** Set a timeout on every call. Turn automatic retries off for batch work, because a dead server otherwise costs every retry's timeout on every item. Tell "could not reach the model" apart from "the model had no answer". Offer an on-demand probe (is the server reachable, is the configured model installed) beside the config-only health check, which says what is wired but not whether it answers.
 - **Reflected in health** — a Fake seam registers a no-op check; a real one
@@ -231,16 +231,16 @@ most-used patterns in a real app, so treat it as first-class:
 
 ```csharp
 // In <Feature>Module.RegisterServices: one switch, named constants (R27), Off when unset.
-var mode = config[IntegrationKeys.Translator] ?? IntegrationModes.Off;
+var mode = config[IntegrationKeys.Geocoder] ?? IntegrationModes.Off;
 switch (mode)
 {
     // Off reports unavailable, so the endpoints answer 503.
-    case IntegrationModes.Off:   services.AddSingleton<ITranslator, OffTranslator>(); break;
-    case IntegrationModes.Fake:  services.AddSingleton<ITranslator, FakeTranslator>(); break;
-    case IntegrationModes.Azure: services.AddSingleton<ITranslator, AzureTranslator>(); break;
+    case IntegrationModes.Off:   services.AddSingleton<IGeocoder, OffGeocoder>(); break;
+    case IntegrationModes.Fake:  services.AddSingleton<IGeocoder, FakeGeocoder>(); break;
+    case IntegrationModes.Azure: services.AddSingleton<IGeocoder, AzureGeocoder>(); break;
     // A typo such as "azure" stops startup here instead of quietly picking an implementation.
     default: throw new InvalidOperationException(
-        $"'{IntegrationKeys.Translator}' is '{mode}'. Expected {IntegrationModes.Off}, {IntegrationModes.Fake} or {IntegrationModes.Azure}.");
+        $"'{IntegrationKeys.Geocoder}' is '{mode}'. Expected {IntegrationModes.Off}, {IntegrationModes.Fake} or {IntegrationModes.Azure}.");
 }
 ```
 

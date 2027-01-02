@@ -119,7 +119,7 @@ is the most common source of architecture drift.
   outcomes) → **code constants enforced by a DB CHECK constraint**, **never a lookup table**
   (adding a value always means code; a table only adds a join + seed-sync burden); **(b)
   genuine user/admin-managed reference data** the code does not branch on → **its own table
-  (and module)**; **(c) data owned by an external provider** (e.g. a supported-language list)
+  (and module)**; **(c) data owned by an external provider** (e.g. a currency list)
   → **fetched from the provider at runtime behind a config-switched integration seam**
   (`Fake`/real; the general seam pattern is **§6.6**), **never hardcoded or copied into a
   table**. The provider/owner is the source of truth.
