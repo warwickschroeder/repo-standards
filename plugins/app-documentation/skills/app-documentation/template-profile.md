@@ -12,8 +12,8 @@
 | --- | --- |
 | **Product name** | `{{PLACEHOLDER — and note if the brand shown in the UI is configured per deployment}}` |
 | **One-line purpose** | `{{PLACEHOLDER — what it does for whom}}` |
-| **Primary users** | `{{PLACEHOLDER — e.g. staff of customer organisations translating documents}}` |
-| **Other audiences** | `{{PLACEHOLDER — e.g. Forge operators; API consumers; none}}` |
+| **Primary users** | `{{PLACEHOLDER: e.g. staff of customer organisations claiming expenses}}` |
+| **Other audiences** | `{{PLACEHOLDER: e.g. platform operators; API consumers; none}}` |
 | **Deployment model** | `{{PLACEHOLDER — e.g. single multi-tenant instance; one instance per customer; on-prem}}` |
 
 ---
@@ -50,7 +50,7 @@
 | **Part doc filename** | `{{PLACEHOLDER — e.g. docs/modules/<part>.md, kebab-case}}` |
 | **Part docs index** | `{{PLACEHOLDER — e.g. docs/modules/README.md}}` |
 | **Guides directory** | `{{PLACEHOLDER — default docs/guides/}}` |
-| **Guides** | `{{PLACEHOLDER — e.g. user-guide.md (Uploader/Reviewer/Administrator), operator-guide.md (SuperUser)}}` |
+| **Guides** | `{{PLACEHOLDER: e.g. user-guide.md (Submitter/Reviewer/Administrator), operator-guide.md (Operator)}}` |
 | **Screenshots directory** | `{{PLACEHOLDER — e.g. docs/guides/screenshots/ + its README listing every key}}` |
 | **Other doc sets not to duplicate** | `{{PLACEHOLDER — e.g. docs/infrastructure/, docs/authentication/, docs/runbooks/ — link, never restate}}` |
 
@@ -63,7 +63,7 @@
 
 | Role | What it adds | Where the gate is declared | Assigned how |
 | --- | --- | --- | --- |
-| `{{PLACEHOLDER — e.g. Uploader}}` | `{{…}}` | `{{e.g. Core/Auth/AuthPolicies.cs}}` | `{{e.g. default on first sign-in}}` |
+| `{{PLACEHOLDER: e.g. Submitter}}` | `{{…}}` | `{{e.g. Core/Auth/AuthPolicies.cs}}` | `{{e.g. default on first sign-in}}` |
 | `{{PLACEHOLDER}}` | `{{…}}` | `{{…}}` | `{{…}}` |
 
 - **Roles cumulative?** `{{PLACEHOLDER — yes: badge each task at the lowest role, "+" means and above / no: badge explicitly}}`
@@ -82,7 +82,7 @@
 | **URL** | `{{PLACEHOLDER}}` |
 | **Sign in / switch role** | `{{PLACEHOLDER — or "see .claude/regression-runbooks/profile.md §5"}}` |
 | **UI source of truth for labels** | `{{PLACEHOLDER — e.g. src/…/Web/src/pages/*.tsx; or an i18n catalogue at …}}` |
-| **Shared constants mirrored client↔server** | `{{PLACEHOLDER — e.g. scripts/check-shared-constants.mjs verifies these; quote from the authoritative side}}` |
+| **Shared constants mirrored client↔server** | `{{PLACEHOLDER: e.g. a CI script compares the two sides; quote from the authoritative side}}` |
 
 ---
 
@@ -93,7 +93,7 @@
 | Routes / entry points | `{{PLACEHOLDER — e.g. the *Endpoints.cs map calls; an OpenAPI document}}` |
 | Data model | `{{PLACEHOLDER — e.g. EF entity configuration + migrations under …}}` |
 | Statuses & constrained sets | `{{PLACEHOLDER — e.g. code constants + CHECK constraints; never a lookup table}}` |
-| Limits & thresholds | `{{PLACEHOLDER — e.g. Core InputLimits + per-module constants}}` |
+| Limits & thresholds | `{{PLACEHOLDER: e.g. the shared limits file + per-module constants}}` |
 | Auth policies | `{{PLACEHOLDER}}` |
 | Configuration keys | `{{PLACEHOLDER — e.g. appsettings.json + the options classes that bind them}}` |
 | Events / messages | `{{PLACEHOLDER — e.g. Core/Events/Contracts/}}` |
@@ -107,7 +107,7 @@
 | --- | --- |
 | **Diagrams** | `{{PLACEHOLDER — e.g. mermaid in guides (rendered by the build); ASCII for event fan-out in part docs}}` |
 | **Screenshot placeholder form** | `{{PLACEHOLDER — e.g. > 📸 **Screenshot `key`:** description}}` |
-| **Prose width** | `{{PLACEHOLDER — full width, never hard-wrapped, is the org default}}` |
+| **Prose width** | `{{PLACEHOLDER: full width, never hard-wrapped, is the default}}` |
 | **Existing doc shape to match** | `{{PLACEHOLDER — e.g. At a glance → What it does → How it works → Reference → Configuration → Extending & gotchas → Where to look in the code}}` |
 
 ---
@@ -117,8 +117,8 @@
 | Item | Value |
 | --- | --- |
 | **Built formats** | `{{PLACEHOLDER — e.g. .docx via Pandoc; none — Markdown only}}` |
-| **Build location & command** | `{{PLACEHOLDER — e.g. cd docs/guides/build && npm run build}}` |
-| **Branded template** | `{{PLACEHOLDER — e.g. reference2.docx hand-edited in Word; reference.docx generated from it}}` |
+| **Build location & command** | `{{PLACEHOLDER: e.g. cd docs/build && npm run build}}` |
+| **Branded template** | `{{PLACEHOLDER: e.g. brand.docx hand-edited in Word; reference.docx generated from it}}` |
 | **Version stamping** | `{{PLACEHOLDER — e.g. APP_VERSION env var stamps the cover page}}` |
 | **Prerequisites** | `{{PLACEHOLDER — e.g. Pandoc, Node 20+, mermaid-cli (downloads Chromium)}}` |
 

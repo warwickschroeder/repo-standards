@@ -42,7 +42,7 @@ Numbered, in observable terms: what can a person or a caller make happen, and wh
 | # | Capability | Branches / outcomes | Who can trigger it | Source |
 | --- | --- | --- | --- | --- |
 
-This table becomes the doc's *What it does*, and Phase 5 maps every row of it to a guide section or marks it internal. Write it in the language of outcomes ("a large batch is held until a reviewer decides"), not implementation ("`UploadEndpoint` sets `PendingApproval`").
+This table becomes the doc's *What it does*, and Phase 5 maps every row of it to a guide section or marks it internal. Write it in the language of outcomes ("a large claim is held until a reviewer decides"), not implementation ("`ClaimEndpoint` sets `OnHold`").
 
 ### 3. Entry points
 

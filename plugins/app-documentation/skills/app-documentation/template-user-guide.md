@@ -64,11 +64,11 @@ flowchart LR
 
 ---
 
-## {{Workflow group — e.g. Working with documents}}
+## {{Workflow group, e.g. Working with claims}}
 
 **[{{Role}}+]**: {{who can do everything in this section}}.
 
-### {{Task — a verb phrase, e.g. Upload a document}}
+### {{Task: a verb phrase, e.g. Send a claim}}
 
 {{One sentence on what this achieves, if it is not obvious from the heading.}}
 
@@ -80,7 +80,7 @@ flowchart LR
 
 > 📸 **Screenshot `{{key}}`:** {{what to capture}}
 
-### {{The branch that surprises people — e.g. When a submission is held for review}}
+### {{The branch that surprises people, e.g. When a claim is held for review}}
 
 <!-- The sections that earn a guide its keep. Each answers: why did this happen to me, what happens
      now, and what can I do about it. Give the real numbers, and say what they apply to — a
@@ -114,7 +114,7 @@ stateDiagram-v2
 
 {{Steps, as above. Where a capability exists but is not self-service, say how it is really reached — a support address, an operator, an API call — rather than inventing a screen for it.}}
 
-> **{{The thing that trips people up}}.** {{The one-line explanation. E.g. "You can't approve your own submission: because roles are cumulative, a reviewer who also uploaded a job can't decide it themselves."}}
+> **{{The thing that trips people up}}.** {{The one-line explanation. E.g. "You can't approve your own claim: because roles are cumulative, a reviewer who also sent a claim can't decide it themselves."}}
 
 ---
 

@@ -5,7 +5,7 @@ Prose is full width, never hard-wrapped. No em or en dashes anywhere, including 
 Delete these comments.
 -->
 
-# Smoke test run: <what was run, e.g. web v1.20.0 with API v1.15.1>
+# Smoke test run: <what was run, e.g. web v2.3.0 with API v2.1.0>
 
 Run of [`<smoke test file>`](<relative link>) on <YYYY-MM-DD>, against <local stack | staging>. Every step was driven in a real browser (<headless or headed> Playwright, own profile) and checked against <the database, the API log, the browser console, the app's local store>. Evidence for each step sits in [`<evidence folder>/`](<link>), named `stepNN-*`.
 

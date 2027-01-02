@@ -45,7 +45,7 @@ Every step gets the **strongest evidence its claim allows**, and usually more th
 
 Rules that make the evidence trustworthy:
 
-- **Quote, don't summarise.** The notes column carries the observed values (`8 / 1028198713 / 20 / 1`, `HTTP 207`, the toast text). "Matches" is not evidence.
+- **Quote, don't summarise.** The notes column carries the observed values (`12 rows, 3 failed`, `HTTP 409`, the toast text). "Matches" is not evidence.
 - **Re-run in isolation when the literal step is polluted.** If an earlier step contaminated this one (a logout that resets a counter, auto-sync splitting what the step expects in one cycle), first record the literal result, then run a clean A/B that isolates the claim. Report both.
 - **Check your own instrument before blaming the app.** A regex that only matches the plural, a locator matching a hidden twin, an accessible name that differs from the visible label: each reads as an app failure. Confirm against the DOM or the source before writing FAIL.
 - **Never adjust an expectation to match output.** If the app and the Expect disagree, read the source to decide which is right. Either it is a FAIL (app wrong) or a document correction (script wrong), and the report says which.
@@ -56,7 +56,7 @@ One verdict per step, from the fixed vocabulary in `template-run-report.md`. The
 
 - **PASS** when every Expect line holds as written.
 - **PASS (deviation)** when the claim holds but the step could not run as written: setup data had to be repaired, a control was hidden somewhere else, values shifted because an earlier step changed state. The note says what changed and why.
-- **FAIL** when any Expect line is not met, **even if the end state is right**. A gate that refuses once and converges on the next sync is still a FAIL of "neither sync logs a refusal".
+- **FAIL** when any Expect line is not met, **even if the end state is right**. A save that is refused once and works on the retry is still a FAIL of "neither save logs a refusal".
 - **NOT RUN** with the reason. **LOCAL … prod NOT RUN** for a production check run against a proxy.
 
 **A deviation is investigated, not narrated.** When something blocks a step (a record that won't save, a button that is disabled), find the cause in the source before working around it. The cause is either a defect (a finding) or a script error (a document correction); the workaround goes in the note.
@@ -78,11 +78,11 @@ One verdict per step, from the fixed vocabulary in `template-run-report.md`. The
 
 ## §R6: Gotchas learned the hard way
 
-- **A large file written inside a watched repo can crash its dev server.** A 112 MB backup saved into the repo's evidence folder made Vite's watcher fail with `EBUSY` and exit. Keep downloads, backups and fixtures in the scratchpad; only screenshots and small text belong in the evidence folder.
+- **A large file written inside a watched repo can crash its dev server.** A backup of over 100 MB saved into the repo's evidence folder made Vite's watcher fail with `EBUSY` and exit. Keep downloads, backups and fixtures in the scratchpad; only screenshots and small text belong in the evidence folder.
 - **An unhandled promise in a step kills the driver and its browser.** `driver.mjs` guards against it, but a step that sets up `waitForEvent` must still `await` or `.catch` it.
 - **Restarting the browser re-boots the app**, and an offline-first app syncs on boot. Unsynced work you were relying on for a later step is uploaded. Plan the step again from the new state and say so.
 - **Auto-sync splits what a step expects in one cycle.** A step that creates two records then syncs gets two cycles if auto-sync fires between them. Turn auto-sync off for that step if the Expect depends on one cycle, and record that you did.
-- **A visible label is not always the accessible name.** A dialog button reading "Restore" was named "Confirm restore from backup". Dump `getAttribute('aria-label')` when a role locator finds nothing.
-- **Rows are not always rows.** Some lists are buttons labelled by their content (`0–10.18 m`), and an index can be off by a leading "Back" button. Locate by name, not position.
+- **A visible label is not always the accessible name.** A dialog button reading "Delete" can be named "Confirm deleting the selected rows". Dump `getAttribute('aria-label')` when a role locator finds nothing.
+- **Rows are not always rows.** Some lists are buttons labelled by their content (`12 to 18 kg`), and an index can be off by a leading "Back" button. Locate by name, not position.
 - **Seed data can fail today's validation.** If a record refuses to save for reasons unrelated to the step, find out why (it may be a real defect), then pick or repair data and note the deviation.
 - **Steps can poison later steps.** A logout, a deactivation or a role change in one step changes the baseline of the next. Read ahead before running a step that changes global state.

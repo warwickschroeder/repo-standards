@@ -21,7 +21,7 @@ Use the `modular-monolith` skill.
 
 4. **Report each finding with its rule and the area's state**, so the filter is visible:
 
-   > **R24** (`testing`, adopted) — the migration adds `Submission.RetryCount` but `SubmissionPersistenceTests` doesn't read it back. R24 asks for every affected field proved by name through a real round-trip.
+   > **R24** (`testing`, adopted): the migration adds `Order.RetryCount` but `OrderPersistenceTests` doesn't read it back. R24 asks for every affected field proved by name through a real round-trip.
 
    Findings without a rule number are fine when they are ordinary review comments — just don't dress them as blueprint findings.
 
