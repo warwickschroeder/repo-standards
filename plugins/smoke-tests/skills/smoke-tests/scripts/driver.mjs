@@ -4,11 +4,12 @@
 //   SMOKE_EVIDENCE=<evidence dir> SMOKE_PLAYWRIGHT_FROM=<repo>/package.json node driver.mjs
 // Then POST a JavaScript function body to it; the body runs with these in scope and its return value comes back as JSON:
 //   page, context, shot(name, {fullPage, page}), consoleSince(seq, regex), sleep(ms), state, setPage(p), seqNow()
-//   bash:       curl -s --max-time 600 -X POST --data-binary @- http://localhost:7799/ <<'JS' ... JS
-//   PowerShell: curl.exe -s --max-time 600 -X POST --data-binary "@step.js" http://localhost:7799/
+//   bash:       curl -s --max-time 600 -X POST --data-binary @- http://127.0.0.1:7799/ <<'JS' ... JS
+//   PowerShell: curl.exe -s --max-time 600 -X POST --data-binary "@step.js" http://127.0.0.1:7799/
 //
 // Env: SMOKE_EVIDENCE (required), SMOKE_PLAYWRIGHT_FROM (a package.json that can resolve @playwright/test, default ./package.json),
 // SMOKE_PROFILE_DIR (default <this dir>/pw-profile), SMOKE_DRIVER_PORT (default 7799), HEADED=1 to watch it.
+// Anyone logged in to this computer can use the port while the driver runs, so stop it when the run ends.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -57,6 +58,8 @@ const AsyncFn = Object.getPrototypeOf(async function () {}).constructor;
 
 http
   .createServer(async (req, res) => {
+    // Browsers add Origin when a page posts here, and no page should be able to run code on this computer.
+    if (req.headers.origin) { res.writeHead(403).end(); return; }
     let body = '';
     for await (const c of req) body += c;
     res.writeHead(200, { 'content-type': 'application/json' });
@@ -70,4 +73,4 @@ http
       res.end(JSON.stringify({ ok: false, error: String(e?.stack ?? e).slice(0, 3000), url: page.url(), screenshot: file }, null, 1));
     }
   })
-  .listen(Number(process.env.SMOKE_DRIVER_PORT ?? 7799), () => console.log('driver ready'));
+  .listen(Number(process.env.SMOKE_DRIVER_PORT ?? 7799), '127.0.0.1', () => console.log('driver ready'));
