@@ -111,7 +111,7 @@ as generalizable.
 - **Generalizable** lesson → **two targets:**
   1. **Sidecar (always):** append to `~/.claude/regression-runbooks/lessons.md`
      regardless of whether the plugin git source is reachable.
-  2. **Plugin git source (when reachable):** edit the relevant skill file — usually adding the gotcha to `reference.md` §8 (the gotcha catalogue); see the full procedure in `reference.md` §10. Skip this step if the source is not on this machine — the sidecar entry is the permanent record.
+  2. **Plugin git source (when reachable):** edit the relevant skill file, usually adding the gotcha to `reference.md` §8 (the gotcha catalogue); see the full procedure in `reference.md` §10. Skip this step if the source is not on this machine: the sidecar entry is the permanent record. The plugin repo is public, so a lesson never names or describes the project it came from.
 - If nothing generalizes, record "Skill reviewed — no generalizable lesson this
   run" in the runbook's Self-improving log.
 

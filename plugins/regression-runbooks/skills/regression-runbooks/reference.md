@@ -84,7 +84,7 @@ withdrawn. It is wrong on all four counts below.)*
 
 - **`goto` is a full page load.** The SPA re-mounts, every provider re-runs, and in an
   offline-first app the local database re-initialises from scratch. Measured on
-  DrillLogify 2026-08-09: a spec averaging ~2.5 `goto`s per test spent ~35 s of every
+  a data-entry web app, 2026-08-09: a spec averaging ~2.5 `goto`s per test spent ~35 s of every
   52 s test on boots. Clicking costs milliseconds.
 - **It makes waits flaky, and lies about why.** After a reload the control the next
   step wants has not rendered, so a wait tuned on a warm page starts timing out — and
@@ -99,7 +99,7 @@ withdrawn. It is wrong on all four counts below.)*
 - ⚠️ **Worst of all, it silently COMPLETES whatever the previous step started**, so the
   step under test is never observed. A reload dismisses dialogs, discards unsaved state
   and resolves guards, and the case then passes on the reload's behaviour rather than the
-  action's. **Measured, DrillLogify 2026-08-09:** a case clicked *Cancel* on a
+  action's. **Measured in a data-entry web app, 2026-08-09:** a case clicked *Cancel* on a
   half-filled form and immediately `goto`'d the list. Cancel on a dirty form does not
   close it — it raises a *"Discard unsaved changes?"* guard — and the reload destroyed
   that dialog along with the form. So the case proved that *reloading* discards, never
@@ -503,7 +503,7 @@ between.
 
 Measured 2026-08-08: a rebuilt 31-case suite came back 19/31. Fixing the
 failures and re-running everything took **31 minutes**, and then 31 again.
-Switching to `-g "TC-AXPL-T24|TC-AXPL-F5"` took the same fix-verify loop to
+Switching to `-g "TC-IXPL-T24|TC-IXPL-F5"` took the same fix-verify loop to
 **1.7 minutes** — **18x** — and surfaced a second, different failure inside one
 of those cases within two minutes instead of half an hour.
 
@@ -523,7 +523,7 @@ Most runners save an image on failure (Playwright's `screenshot: 'only-on-failur
 one next to the error text). **Open it.** It is already on disk, it costs nothing, and it
 routinely answers in seconds what the error message alone gets wrong.
 
-**2026-08-09, DrillLogify.** A case failed on `dialog count expected 0, received 1` after
+**2026-08-09.** A case failed on `dialog count expected 0, received 1` after
 clicking *Keep editing* on a discard guard. Reasoning from that line alone produced **two
 wrong fixes** and a suggestion that the app might be broken. The screenshot showed the guard
 open over an **empty** name field, which immediately located the failure at a *later* step
@@ -538,7 +538,7 @@ and **when someone says it looks stuck, go and look** rather than reasoning from
 stuck run is nearly always a locator waiting on something that will never appear, and the
 screen names the control.
 
-**2026-08-09, Forge.Translation.** The same mistake, the same cost, in a different repo. A case
+**2026-08-09.** The same mistake, the same cost, in a different repo. A case
 failed on `waiting for menuitem /delete/i`. Reasoning from that line alone produced "the list
 must be showing stale cached data" and a **60-second retry loop that could never have helped**,
 because it retried a state that was never going to change. The screenshot showed a **populated
@@ -591,12 +591,12 @@ Server assertions must **poll** (`expect.poll(...)`) — backend writes are asyn
 
 Anything drawn as **SVG or canvas** has no role, no accessible name, and no text
 for `getByRole`/`getByText` to find. Leaflet pins, hand-rolled chart marks, the
-strip-log columns: all of them are `<path>` / `<rect>` / `<circle>` elements.
+shipment timeline columns: all of them are `<path>` / `<rect>` / `<circle>` elements.
 
 - **Tag them with a stable `className` and assert on COUNTS.** Never assert on
-  stroke or fill colour: the theme remaps every colour per variant (Ocean /
-  Graphite / Warm / Slate) and again per light/dark, so a colour assertion breaks
-  on a palette change that broke nothing real. `page.locator('.collar-pin')` plus
+  stroke or fill colour: the theme remaps every colour per variant
+  and again per light/dark, so a colour assertion breaks
+  on a palette change that broke nothing real. `page.locator('.parcel-details-pin')` plus
   `toHaveCount(n)` is stable; "the pin is orange" is not.
 - **LEAFLET + REACT-LEAFLET TRAP: `className` in `pathOptions` is dead on
   arrival.** Two independent layers drop it. react-leaflet's `usePathOptions`
@@ -623,7 +623,7 @@ strip-log columns: all of them are `<path>` / `<rect>` / `<circle>` elements.
   in the permanent view. Assert hover behaviour on the view that has it.
 - **Record the hook in the area's Testability-gaps table** with the reason
   ("SVG path, no role"), so the next author does not "fix" it into a `getByRole`
-  that cannot exist. (Projects T27, 2026-08-01.)
+  that cannot exist. (2026-08-01.)
 
 ### Second-profile conflict context — canonical snippet
 
@@ -643,19 +643,19 @@ try {
 
 An RBAC case is mostly absence assertions: "a Read Only user does not see X". Every one of them passes just as happily when the page never rendered at all, which on a lazy route is the likelier failure. So each absence gets a **positive control** asserted **first**: something of the *same locator shape, in the same landmark*, that the persona **does** see.
 
-**The trap is picking a control that is itself gated.** "The sidebar has no Sync Hub entry" paired with "but it does have Import Hub" looks like a control and is not: Import Hub is `canImport`-gated and Read Only lacks `canImport`, so it is absent for exactly the same reason as the thing under test, and the case fails on the control rather than on the behaviour. Read the nav/menu definition and pick an entry with **no permission and no feature gate** — ideally a sibling in the **same section**, so the control also proves that section rendered.
+**The trap is picking a control that is itself gated.** "The sidebar has no Sync Queue entry" paired with "but it does have Imports" looks like a control and is not: Imports is `canImport`-gated and Read Only lacks `canImport`, so it is absent for exactly the same reason as the thing under test, and the case fails on the control rather than on the behaviour. Read the nav/menu definition and pick an entry with **no permission and no feature gate**, ideally a sibling in the **same section**, so the control also proves that section rendered.
 
 ```ts
 // Positive controls FIRST — same landmark, same role, ungated for this persona.
 await expect(page.getByRole('main').getByRole('button', { name: 'Quick actions' })).toBeVisible();
 await expect(page.getByRole('navigation').getByRole('button', { name: 'User Settings' })).toBeVisible();
 // …then the absences.
-await expect(page.getByRole('navigation').getByRole('button', { name: 'Sync Hub' })).toHaveCount(0);
+await expect(page.getByRole('navigation').getByRole('button', { name: 'Sync Queue' })).toHaveCount(0);
 ```
 
 Pair it with a **cross-persona** control where the cost is one extra context: assert the *same locators* find the entries for someone who is allowed, so a silently-wrong locator cannot pass the absence half.
 
-**And hand-verification does not substitute for running it.** Inspecting the live DOM proves a locator resolves *for you* — normally a fully-privileged dev persona. It cannot catch a control that is invisible to the persona the case logs in as. (2026-07-31, DrillLogify `TC-SYNC-T7`: rewritten, hand-verified, left unrun, failed on precisely this.)
+**And hand-verification does not substitute for running it.** Inspecting the live DOM proves a locator resolves *for you*: normally a fully-privileged dev persona. It cannot catch a control that is invisible to the persona the case logs in as. (2026-07-31, `TC-SYNC-T7`: rewritten, hand-verified, left unrun, failed on precisely this.)
 
 ---
 
@@ -668,7 +668,7 @@ Pair it with a **cross-persona** control where the cost is one extra context: as
 
 #### A capture script's navigation budget is a real constraint, and it fails as a locator timeout
 
-**2026-09-01, DrillLogify.** Where the app boots a client database and validates a tenant on every page load, each `goto` costs a whole boot's worth of API calls. Cross the auth rate limit and the app renders a refusal screen instead of the page, so every control the script wants is absent and the run dies on whichever locator it happened to be waiting for. Nothing in that error mentions throttling. A capture script for three help routes used three `goto` calls plus four storage-write-and-reload theme switches, which is eight boots against a 20-request-per-60-second limit; two runs were spent hunting a heading locator that was never the problem, while every sibling script in the same folder used exactly ONE `goto`, the login, and clicked for the rest.
+**2026-09-01.** Where the app boots a client database and validates a tenant on every page load, each `goto` costs a whole boot's worth of API calls. Cross the auth rate limit and the app renders a refusal screen instead of the page, so every control the script wants is absent and the run dies on whichever locator it happened to be waiting for. Nothing in that error mentions throttling. A capture script for three help routes used three `goto` calls plus four storage-write-and-reload theme switches, which is eight boots against a 20-request-per-60-second limit; two runs were spent hunting a heading locator that was never the problem, while every sibling script in the same folder used exactly ONE `goto`, the login, and clicked for the rest.
 
 - **One `goto` per script, and it is the login.** Reach everything else by clicking, which is also more honest about the paths a reader actually has.
 - **Switch theme, locale or any other shell setting through the UI**, never by writing storage and reloading. A menu click costs nothing; a reload costs a boot.
@@ -679,7 +679,7 @@ Pair it with a **cross-persona** control where the cost is one extra context: as
 
 #### A contrast audit that does not composite alpha reports confident nonsense
 
-**2026-09-01, DrillLogify.** Design tokens are routinely semi-transparent (a soft accent wash is typically the accent colour at 10 to 15 percent), so reading a background as opaque compares a colour against itself. A first pass reported an accent-on-accent-wash pairing at **1:1**, which is not a state any design system ships, and said nothing at all about the line that was genuinely failing. Fixing the compositing cleared the false positive and surfaced a real 2.59:1 on the one sentence explaining why a card had nothing to click.
+**2026-09-01.** Design tokens are routinely semi-transparent (a soft accent wash is typically the accent colour at 10 to 15 percent), so reading a background as opaque compares a colour against itself. A first pass reported an accent-on-accent-wash pairing at **1:1**, which is not a state any design system ships, and said nothing at all about the line that was genuinely failing. Fixing the compositing cleared the false positive and surfaced a real 2.59:1 on the one sentence explaining why a card had nothing to click.
 
 - **Walk the ancestor chain collecting every non-transparent background, then composite from the root down.** Stopping at the first painted ancestor is not enough when that ancestor is itself translucent.
 - **Composite the foreground too.** Text colours carry alpha as often as backgrounds do.
@@ -690,7 +690,7 @@ Pair it with a **cross-persona** control where the cost is one extra context: as
 
 #### `getByRole` name matching is a substring match, and a RegExp name is case-sensitive where a string is not
 
-**2026-09-01, DrillLogify.** A reference page listing sibling concepts is all substrings: on a fifteen-section glossary `Projects` also resolved `Deleted Projects` and `Drill Holes` also resolved `Planned Drill Holes`, and two cases died on strict-mode violations that read like missing sections. Separately, a helper built its name as `new RegExp('^' + mode + '$')` from a lower-case argument, so `/^dark$/` matched nothing against a menu item reading `Dark` and the run died on a 30-second click timeout that read like a missing control.
+**2026-09-01.** A reference page listing sibling concepts is all substrings: on a fifteen-section glossary `Projects` also resolved `Deleted Projects` and `Parcels` also resolved `Returned Parcels`, and two cases died on strict-mode violations that read like missing sections. Separately, a helper built its name as `new RegExp('^' + mode + '$')` from a lower-case argument, so `/^dark$/` matched nothing against a menu item reading `Dark` and the run died on a 30-second click timeout that read like a missing control.
 
 - **Pass `exact: true` whenever the name comes from a list**, because a list is exactly where one entry can be a prefix of another.
 - **Build a name from a variable as a STRING with `exact: true`, never as a RegExp.** String matching is case-insensitive and RegExp matching is not, and the difference only shows up as a timeout.
@@ -699,7 +699,7 @@ Pair it with a **cross-persona** control where the cost is one extra context: as
 
 #### Two controls on one page cannot share an accessible name, and that is the app's defect
 
-**2026-09-01, DrillLogify.** A page header's back control (leave the page) and an in-page stepper's back button (previous step) were both named `Back`. A locator cannot choose between them, and neither can anyone using a screen reader: the same word, twice, for two different destinations. Three cases failed on the one collision.
+**2026-09-01.** A page header's back control (leave the page) and an in-page stepper's back button (previous step) were both named `Back`. A locator cannot choose between them, and neither can anyone using a screen reader: the same word, twice, for two different destinations. Three cases failed on the one collision.
 
 - **Treat a strict-mode violation on a NAME as a possible app defect rather than automatically a locator bug.** Ask whether a person could tell the two apart; if not, the page is what needs fixing.
 - **Rename the control that can afford a longer name**, which is almost always the in-page one. A shell control's name is shared by every page and cannot move.
@@ -709,7 +709,7 @@ Pair it with a **cross-persona** control where the cost is one extra context: as
 
 #### A harness that pins its outbound seams but inherits its login is only half-hermetic, and the inherited half fails as a timeout
 
-**2026-08-26, Forge.Translation.** The harness took real trouble over its integration seams: it forced every provider onto the stack it spawned, in **both** directions, keyed by run mode so a mode could not be added without one, specifically so a developer's local config could never turn a suite run into a live-service run. Then it took the **sign-in mode** from that same local config file. Every spec authenticates through the app's dev header scheme, so on a machine configured to sign in with real identity the suite could not run at all: the readiness gate waits for seeded test personas, the endpoint that serves them is gated on the flag that was off, and the wait expires after eight minutes naming nothing. The developer's standing workaround was to edit two lines before a run and edit them back afterwards, and forgetting the second edit silently changed how their own next manual run authenticated.
+**2026-08-26.** The harness took real trouble over its integration seams: it forced every provider onto the stack it spawned, in **both** directions, keyed by run mode so a mode could not be added without one, specifically so a developer's local config could never turn a suite run into a live-service run. Then it took the **sign-in mode** from that same local config file. Every spec authenticates through the app's dev header scheme, so on a machine configured to sign in with real identity the suite could not run at all: the readiness gate waits for seeded test personas, the endpoint that serves them is gated on the flag that was off, and the wait expires after eight minutes naming nothing. The developer's standing workaround was to edit two lines before a run and edit them back afterwards, and forgetting the second edit silently changed how their own next manual run authenticated.
 
 **Enumerate everything the harness needs the app to BE, not just the outbound seams:** the auth mode, the seeded fixtures, the feature flags a spec assumes, the toggles that change a screen's shape. Whatever is inherited rather than pinned is one config file away from a silent, unattributable failure, and inherited auth is the worst of them because it surfaces as a readiness timeout rather than as an error. Pin each one beside the seam pins, and put the **key spellings** under the same mechanical sync check the seam values already have: a rename on the server side leaves the harness setting a key nothing reads, which is that silent timeout again.
 
@@ -722,7 +722,7 @@ Two corollaries worth keeping:
 
 #### A utility class that shares a token's NAME but not its value leaves a control with no focus indicator
 
-**2026-08-09, Forge.Translation.** Four fields were styled `outline-none focus:border-accent`, which reads as "swap the browser ring for an accent border". In that app's theme `--color-accent` was mapped to `--surface-hover` (the brand accent being `primary`), so the browser ring was suppressed and the replacement border came out **quieter than the resting state**. Focused and unfocused were the same colour against the same backdrop, in both themes. It survived every code review, because the class list reads correctly, and every screenshot, because a screenshot never shows a focus ring you have not triggered.
+**2026-08-09.** Four fields were styled `outline-none focus:border-accent`, which reads as "swap the browser ring for an accent border". In that app's theme `--color-accent` was mapped to `--surface-hover` (the brand accent being `primary`), so the browser ring was suppressed and the replacement border came out **quieter than the resting state**. Focused and unfocused were the same colour against the same backdrop, in both themes. It survived every code review, because the class list reads correctly, and every screenshot, because a screenshot never shows a focus ring you have not triggered.
 
 - **Measure the indicator on the live page.** Focus the control, then compare `outlineStyle`/`outlineWidth`, `boxShadow`, and the focused vs resting border colour against what is behind them. A focus state that changes nothing, or changes in the wrong direction, is the finding.
 - **Treat a utility/token name collision as its own defect class.** Before trusting any `*-accent`, `*-primary` or `*-muted` spelling, grep the theme mapping for what that name actually resolves to. The bug is invisible precisely because the code says the right word.
@@ -730,17 +730,17 @@ Two corollaries worth keeping:
 
 #### Naming a per-column control after its column makes every loose locator on that column ambiguous
 
-**2026-08-30, DrillLogify Workspace.** A grid's per-column filter buttons were all labelled `Filter this column`, which is the defect the help rules name: N identical controls, and a screen-reader user with no way to tell which column they are on. Renaming them `Filter by Total Depth` fixed that and broke three cases in the same run, because the column's **sort** control is also named `Total Depth`, and `getByRole('button', { name: /Total Depth/i })` had been unambiguous for exactly as long as the filter button said nothing useful.
+**2026-08-30.** A grid's per-column filter buttons were all labelled `Filter this column`, which is the defect the help rules name: N identical controls, and a screen-reader user with no way to tell which column they are on. Renaming them `Filter by Total Weight` fixed that and broke three cases in the same run, because the column's **sort** control is also named `Total Weight`, and `getByRole('button', { name: /Total Weight/i })` had been unambiguous for exactly as long as the filter button said nothing useful.
 
 The same shape appeared twice more in one file. A list row's expander was labelled `Show columns for {name}`, so it collided with the row's own body button, whose composite accessible name **starts** with `{name}`. And a duplicate is named `{name} (Copy)`, which **contains** the original in full, so a `filter({ hasText: name })` matched two rows from the moment the duplicate case had run.
 
-- **The a11y fix is right and the spec is what moves.** Anchor rather than loosen: `{ name: 'Total Depth', exact: true }` for the sort control, `new RegExp('^' + name)` for a composite name, `filter({ hasNotText: name + ' (Copy)' })` for the original.
+- **The a11y fix is right and the spec is what moves.** Anchor rather than loosen: `{ name: 'Total Weight', exact: true }` for the sort control, `new RegExp('^' + name)` for a composite name, `filter({ hasNotText: name + ' (Copy)' })` for the original.
 - **Before naming a control after a value, grep the specs for that value.** Every existing loose locator carrying it becomes a strict-mode violation waiting for the next run, and the failure reads as a selector bug rather than as the consequence of an improvement.
 - **The tell in the error is the word `aka`.** Playwright's strict-mode message prints a disambiguating locator for each match, and it is usually the fix verbatim.
 
 #### A case that can only fail SLOWLY is a case nobody re-reads
 
-**2026-08-30, DrillLogify Workspace.** Three cases clicked a button from the wrong page: it lives on the viewer, and they clicked it straight after Save, from the editor. Each burned the full 150-second timeout, so one spec file spent seven and a half minutes proving nothing, and the noise buried the real failures either side of it.
+**2026-08-30.** Three cases clicked a button from the wrong page: it lives on the viewer, and they clicked it straight after Save, from the editor. Each burned the full 150-second timeout, so one spec file spent seven and a half minutes proving nothing, and the noise buried the real failures either side of it.
 
 The pre-existing case had the same bug, and the runbook recorded **18/18 green** twice over it. Whether it ever passed is now unknowable: the button may have moved pages, or the case may simply never have run since it was written.
 
@@ -750,42 +750,42 @@ The pre-existing case had the same bug, and the runbook recorded **18/18 green**
 
 #### A `goto` at a LOCAL-ONLY entity can outrun the save that was about to persist it
 
-**2026-08-30, DrillLogify Workspace.** The rule preferring in-app navigation over `page.goto` is usually about cost: a reload re-initialises the app's client-side database, so a wait fails on a locator and sends you hunting the wrong thing. For an entity that lives **only** in that database, with no server copy, it is worse than slow. The app debounces its saves, so a `goto` issued shortly after a write can beat the flush and the record is simply gone: the page renders "not found" and the failure reads as a broken fixture.
+**2026-08-30.** The rule preferring in-app navigation over `page.goto` is usually about cost: a reload re-initialises the app's client-side database, so a wait fails on a locator and sends you hunting the wrong thing. For an entity that lives **only** in that database, with no server copy, it is worse than slow. The app debounces its saves, so a `goto` issued shortly after a write can beat the flush and the record is simply gone: the page renders "not found" and the failure reads as a broken fixture.
 
 - **Ask what a reload costs the ENTITY, not just the page.** Where the store is client-side and the write is debounced, a reload is a data risk rather than an expense.
 - **Navigate in-app and the question does not arise**, because the record is still in memory and the route change re-initialises nothing.
 
 #### Two stacked dialogs need two WAITED Escapes, and the survivor hides the whole page
 
-**2026-08-30, DrillLogify Workspace.** A capture script pressed Escape twice to close a guide stacked over an editor. The library animates the close, so the second key landed mid-transition and did nothing. One dialog stayed open, its modal left the app root `aria-hidden`, and **every** subsequent role query resolved to nothing. The failure surfaced three steps later as a missing navigation link.
+**2026-08-30.** A capture script pressed Escape twice to close a guide stacked over an editor. The library animates the close, so the second key landed mid-transition and did nothing. One dialog stayed open, its modal left the app root `aria-hidden`, and **every** subsequent role query resolved to nothing. The failure surfaced three steps later as a missing navigation link.
 
 - **Close in a loop that waits for the dialog count to drop**, then assert the page root is no longer hidden. Two presses in a row is not two closes.
 - **When a locator that has always worked suddenly finds nothing, look for an open modal before looking at the locator.** An `aria-hidden` root is invisible in the error message and explains every failing query at once.
 
 #### Hand-rolled empty and error panels converge, and then an outage reads as "nothing to do"
 
-**2026-08-09, Forge.Translation.** Eleven screens each styled their own "X is unavailable right now" card and their own empty card, and both had drifted into the same bordered grey panel with the same muted sentence. A reviewer meeting the error state sees an empty queue and goes home satisfied. §8's "four designs, not one" only holds if **one component** owns loading, empty and error: the error variant needs a distinct icon in the danger colour and `role="alert"`; the empty variant needs a subject icon and an invitation to act.
+**2026-08-09.** Eleven screens each styled their own "X is unavailable right now" card and their own empty card, and both had drifted into the same bordered grey panel with the same muted sentence. A reviewer meeting the error state sees an empty queue and goes home satisfied. §8's "four designs, not one" only holds if **one component** owns loading, empty and error: the error variant needs a distinct icon in the danger colour and `role="alert"`; the empty variant needs a subject icon and an invitation to act.
 
 - **The tell is countable before you look at anything.** `grep` one screen's unavailable sentence across the codebase; every extra hit is a state panel free to drift.
 - **Cover the states that a healthy backend cannot produce** by intercepting the request (see the fault-injection entry above), and assert the error text **and** the absence of the empty text, so the two can never collapse into each other again unnoticed.
 
 #### A response field no client reads is dead, and its only tests assert that it is
 
-**2026-08-09, Forge.Translation.** A queue endpoint ran a second query on every page load for the 20 most recent decided rows. No screen had rendered them since a searchable History tab replaced them, and the **only** tests naming the field asserted it was *not* rendered. A field whose entire coverage is `expect(...).toBeNull()` is a field to delete.
+**2026-08-09.** A queue endpoint ran a second query on every page load for the 20 most recent decided rows. No screen had rendered them since a searchable History tab replaced them, and the **only** tests naming the field asserted it was *not* rendered. A field whose entire coverage is `expect(...).toBeNull()` is a field to delete.
 
 - **When auditing an endpoint, grep the client for every response field.** The ones with no read site are dead weight that will rot silently, because nothing renders them and so nothing notices when they go wrong.
 - **Record the removal as an `absent:` row in the Coverage map**, with the reason, so the next reader does not helpfully re-add it "to save a request".
 
 #### A help affordance beside a field steals that field's accessible name
 
-**2026-08-09, Forge.Translation.** Adding a `Help: decided to` button next to a `Decided to` input made `getByLabelText(/decided to/i)` match two elements, and two green unit tests failed on strict mode the moment the tooltip landed. The accessibility improvement and the test break have the same cause: both resolve by name, and the new button carries the field's name as a substring.
+**2026-08-09.** Adding a `Help: decided to` button next to a `Decided to` input made `getByLabelText(/decided to/i)` match two elements, and two green unit tests failed on strict mode the moment the tooltip landed. The accessibility improvement and the test break have the same cause: both resolve by name, and the new button carries the field's name as a substring.
 
 - **Name a help affordance after the question it answers, not the control it sits beside:** `Help: how the end of the range is counted`. It reads better aloud and it stops colliding.
 - Same family as any repeated per-row control: if a name can be a substring of a neighbour's, use `exact` or make the names disjoint from the start.
 
 #### Making a dead control work turns every test that used it into a test that changes the world
 
-**2026-08-19, DrillLogify.** A form's per-tenant field configuration let someone mark an optional field required, and the form ignored it: no marker, no save block. One case exercised that toggle and had been green for months. The moment the app was fixed to honour it, **seven later cases failed**, all on a save that was now correctly refused, because the configuration is **tenant-wide**, persists server-side, and the harness truncates data tables but not settings. The leak had existed the whole time and was invisible for exactly as long as the control did nothing.
+**2026-08-19.** A form's per-tenant field configuration let someone mark an optional field required, and the form ignored it: no marker, no save block. One case exercised that toggle and had been green for months. The moment the app was fixed to honour it, **seven later cases failed**, all on a save that was now correctly refused, because the configuration is **tenant-wide**, persists server-side, and the harness truncates data tables but not settings. The leak had existed the whole time and was invisible for exactly as long as the control did nothing.
 
 - **A case that writes SHARED, PERSISTED configuration restores it before it finishes**, and the app's own reset affordance is the right way to do it: it covers whatever else the case changed. Assert the restoration, or the cleanup can silently stop working.
 - **The tell is a setting whose scope is wider than the record under test:** tenant-wide field config, a feature flag, a display preference, a per-device filter that syncs. Data isolation between tests almost never covers these, because they usually live outside the tables a truncate helper knows about.
@@ -793,21 +793,21 @@ The pre-existing case had the same bug, and the runbook recorded **18/18 green**
 
 #### A shared component's gotcha, fixed privately in one spec, is a gotcha the next area pays for again
 
-**2026-08-19, DrillLogify.** A shared field-configuration dialog renders each field's name as an editable **input**, so `filter({ hasText: 'Lift Rate' })` matches no row at all: an `<input value="…">` has no text content, and any action on the empty locator waits out the whole test budget with a screenshot that looks perfectly healthy. One spec had already hit this, diagnosed it, and written the fix as a **private function in its own file, with an excellent comment**. A fortnight later another area hit the identical wall and lost the same 150 seconds.
+**2026-08-19.** A shared field-configuration dialog renders each field's name as an editable **input**, so `filter({ hasText: 'Delivery Rate' })` matches no row at all: an `<input value="…">` has no text content, and any action on the empty locator waits out the whole test budget with a screenshot that looks perfectly healthy. One spec had already hit this, diagnosed it, and written the fix as a **private function in its own file, with an excellent comment**. A fortnight later another area hit the identical wall and lost the same 150 seconds.
 
 - **Before writing a case against a component that other areas also use, grep the sibling specs for it.** The fix and its explanation are often already there.
 - **Two consumers means it belongs in the shared helpers**, and moving it is part of the fix, not a follow-up. A private helper with a good comment is a lesson only its own file can learn from.
 
 #### A "known quirk" in a runbook is how a defect becomes documented behaviour
 
-**2026-08-19, DrillLogify.** Saving a planned drill hole navigated to the *actual* drill holes list, a different page from the one the user came from. The runbook recorded it in three places as "a known quirk; assert that URL, not the planned list", and **four cases asserted it**. So the suite was actively defending the defect: fixing the app would have turned the run red, and a reader of the runbook had no way to tell a deliberate design from a bug someone had given up on.
+**2026-08-19.** Saving a parcel booking navigated to the *parcels* list, a different page from the one the user came from. The runbook recorded it in three places as "a known quirk; assert that URL, not the bookings list", and **four cases asserted it**. So the suite was actively defending the defect: fixing the app would have turned the run red, and a reader of the runbook had no way to tell a deliberate design from a bug someone had given up on.
 
 - **A quirk note is a finding that was never filed.** Whenever a runbook says a behaviour is odd, surprising, a quirk or a gotcha *about the app itself* (as opposed to about the test harness), that sentence is an unraised defect. Put it to the user as a decision rather than encoding it in an assertion.
 - **The tell is an assertion whose comment apologises for it.** Grep the specs for `quirk`, `oddly`, `for some reason`, `known issue` and `not ideal`; each hit is either a defect nobody filed or a missing explanation.
 
 #### A stated absence that names no case ID cannot be checked, and one hid a whole state
 
-**2026-08-19, DrillLogify.** A case carried "**Stated absence:** the all-clear empty state needs every plan linked, which the harness cannot reach without the linking write-back that is deferred. Manual profiles only." It was simply wrong: two existing cases in the same file linked their only plan and walked straight through that state on the way somewhere else. Nobody caught it because the sentence *sounded* like it had been checked, and there was nothing in it a reader could verify in less than an hour.
+**2026-08-19.** A case carried "**Stated absence:** the all-clear empty state needs every booking linked, which the harness cannot reach without the linking write-back that is deferred. Manual profiles only." It was simply wrong: two existing cases in the same file linked their only booking and walked straight through that state on the way somewhere else. Nobody caught it because the sentence *sounded* like it had been checked, and there was nothing in it a reader could verify in less than an hour.
 
 - **This is the unreachability variant of the "belongs with `<other>.md`" mistake**, and it is worse, because there is no file to open at all: the claim is about the app's own reachability and can only be refuted by re-deriving it.
 - **Every `absent:` row names either a case ID or a mechanism.** "`absent:unreachable` because every control is `type="number"`, so a non-numeric entry leaves the field empty and the required check fires first" can be checked in seconds. "The harness cannot reach this" cannot be checked at all.
@@ -815,7 +815,7 @@ The pre-existing case had the same bug, and the runbook recorded **18/18 green**
 
 #### A runbook STEP with no spec assertion is invisible to the parity gate
 
-**2026-08-19, DrillLogify.** The 1:1 gate matches `### TC-…` headings against `test('TC-…')` titles, which is the right granularity for the rule it enforces and blind to everything inside a case. A case with six steps whose spec asserts four is green. One case's step 4 (filter to a status with no rows, and read the after-filter empty) had **never** been asserted, and the state it described turned out to be one of two the area had no coverage for at all.
+**2026-08-19.** The 1:1 gate matches `### TC-…` headings against `test('TC-…')` titles, which is the right granularity for the rule it enforces and blind to everything inside a case. A case with six steps whose spec asserts four is green. One case's step 4 (filter to a status with no rows, and read the after-filter empty) had **never** been asserted, and the state it described turned out to be one of two the area had no coverage for at all.
 
 - **The Coverage map is what closes this**, because its rows are *branches*, not cases, and a branch pointing at "TC-X step 4" is a claim someone can open the spec and check.
 - **When a case grows past about four steps, ask whether the extra steps are really a second case.** The one above was: it belonged with the other filter branches, not appended to an empty-state case.
@@ -823,21 +823,21 @@ The pre-existing case had the same bug, and the runbook recorded **18/18 green**
 
 #### A failure with no screenshot did not fail an assertion — re-run that one case first
 
-**2026-08-09, Forge.Translation.** A run reported `browserContext.close: Target page, context or browser has been closed` for one case. Its artifact folder held an `error-context.md` containing only that line and **no `test-failed-1.png`**, because there was no page state left to shoot. That shape is a teardown race, not a defect, and the case passed immediately on a single-case re-run.
+**2026-08-09.** A run reported `browserContext.close: Target page, context or browser has been closed` for one case. Its artifact folder held an `error-context.md` containing only that line and **no `test-failed-1.png`**, because there was no page state left to shoot. That shape is a teardown race, not a defect, and the case passed immediately on a single-case re-run.
 
 - Extends the standing rule (*read the failure screenshot before theorising*) with its complement: **screenshot present → open it first; screenshot absent → the failure happened outside the test body**, so re-run that one case before investigating anything.
 - A whole-suite failure of this shape, contiguous to the end of the run, is the orphaned-stack symptom instead — check for a listener on the app's port.
 
 #### A stub registered after the app has already refetched intercepts nothing
 
-**2026-08-09, Forge.Translation.** Switching persona re-identified every query and refetched immediately, and clicking the nav entry while already on that route did not remount it, so the "navigate like a user" helper issued no second request. The stub sat armed while the assertion ran against real rows, and the case failed with the app behaving correctly.
+**2026-08-09.** Switching persona re-identified every query and refetched immediately, and clicking the nav entry while already on that route did not remount it, so the "navigate like a user" helper issued no second request. The stub sat armed while the assertion ran against real rows, and the case failed with the app behaving correctly.
 
 - **Register the stub, then force one cold fetch** (`page.reload()`). A reload is the one place it beats in-app navigation, precisely because it re-issues every query.
 - **Prefer `route.fetch()` plus an override to a hand-written body.** The fake then keeps the server's real shape and changes only the field under test, so the case still fails when the contract moves — which a hand-written payload would hide (see *forcing a case's input with a payload you made up*).
 
 #### Presence is not usability: a responsive case that asserts a heading vouches for a layout nobody can use
 
-**2026-08-09, Forge.Translation.** The mobile-breakpoint case signed in at 390×844 and asserted the library heading was visible. It passed for months while the sidebar held its fixed 248px column at **every** width, leaving **142px of a 390px viewport** for the page, which then scrolled sideways. The nav was using two thirds of the screen to say where you weren't, and the case was green because a heading is indeed present in an unusable layout.
+**2026-08-09.** The mobile-breakpoint case signed in at 390×844 and asserted the library heading was visible. It passed for months while the sidebar held its fixed 248px column at **every** width, leaving **142px of a 390px viewport** for the page, which then scrolled sideways. The nav was using two thirds of the screen to say where you weren't, and the case was green because a heading is indeed present in an unusable layout.
 
 - **Assert geometry, not presence, for anything responsive.** Read it off the live page: `getBoundingClientRect().width` for the content region, and `scrollWidth > clientWidth` for the sideways scroll that is the real symptom. Check it with the nav both closed **and** open — an overlay keeps the content's width, a column steals it.
 - **The image is what found it, not the assertion.** This is the clearest argument for the approved-screens step (§11): capture the risky breakpoint, and look at it.
@@ -845,7 +845,7 @@ The pre-existing case had the same bug, and the runbook recorded **18/18 green**
 
 #### An affordance you cannot assert is an affordance users cannot reach — the native `title` trap
 
-**2026-08-09, Forge.Translation.** Every explanatory hint on the users screen was a native `title` attribute, including the reason each disabled row was disabled. `title` never appears on keyboard focus, never appears on touch, waits about a second on hover, cannot be styled — and **cannot be asserted in a test or captured in a screenshot**. So it passed every gate and every review while being invisible to a large share of the people who needed it, the reviewer included.
+**2026-08-09.** Every explanatory hint on the users screen was a native `title` attribute, including the reason each disabled row was disabled. `title` never appears on keyboard focus, never appears on touch, waits about a second on hover, cannot be styled, and **cannot be asserted in a test or captured in a screenshot**. So it passed every gate and every review while being invisible to a large share of the people who needed it, the reviewer included.
 
 - **Treat "I can't write an assertion for this affordance" as evidence it doesn't reach users**, not as a testing inconvenience to route around with a DOM-attribute check.
 - **A hint on a DISABLED control can never open at all** — no pointer events, no focus. It has to sit *beside* the control as its own focusable button. A hover tooltip on the control is the intuitive fix and is dead on arrival.
@@ -853,14 +853,14 @@ The pre-existing case had the same bug, and the runbook recorded **18/18 green**
 
 #### A lookup table's plausible fallback is where its own bugs hide
 
-**2026-08-09, Forge.Translation.** The app shell mapped route → top-bar title, falling back to the product name. A route present in the nav but absent from the table therefore rendered the brand name in the top bar: wrong, daily-visible, and **indistinguishable from a deliberate choice**.
+**2026-08-09.** The app shell mapped route → top-bar title, falling back to the product name. A route present in the nav but absent from the table therefore rendered the brand name in the top bar: wrong, daily-visible, and **indistinguishable from a deliberate choice**.
 
 - **Ask what a missing entry looks like to a reader.** If the answer is "fine", the fallback is a bug incubator — make a miss look broken (here: *"Page not found"*).
 - Doing so also lets the regression case be written as an **absence** (*the banner never reads "Page not found" on any nav route*) instead of a second copy of the table, which would drift from the first within a release.
 
 #### "Unreachable without a fault" is a reason to inject one fault, not to leave the branch uncovered
 
-**2026-08-09, Forge.Translation.** A list-unavailable panel and a failed-save toast had never once been rendered by any test: both exist *because* the server or network failed, and a backend that is up cannot be made to fail through the UI. They had quietly become permanently uncovered.
+**2026-08-09.** A list-unavailable panel and a failed-save toast had never once been rendered by any test: both exist *because* the server or network failed, and a backend that is up cannot be made to fail through the UI. They had quietly become permanently uncovered.
 
 - **One intercepted route per case reaches them**, with every other request still hitting the real API. That is not a return to a mock-backed suite; say so in the case so a later reader doesn't "clean it up".
 - **The valuable assertion is what happens to the CONTROL, not the error text.** A row still displaying the value the user chose after a failed save is worse than the failure, because they walk away believing it took. Assert the message *and* the revert *and* the re-enable.
@@ -868,7 +868,7 @@ The pre-existing case had the same bug, and the runbook recorded **18/18 green**
 
 #### Contrast and computed-colour defects are invisible to looking, and two traps make measuring them wrong
 
-**2026-08-09, Forge.Translation.** The app's quiet-text token failed WCAG AA at every size it was used, in **both** themes (3.47:1 light, 4.35:1 dark, against a 4.5 floor) — column headers, row sub-labels, sidebar section labels. Invisible in every screenshot: a colour that looks tastefully quiet and a colour that fails AA are indistinguishable by eye.
+**2026-08-09.** The app's quiet-text token failed WCAG AA at every size it was used, in **both** themes (3.47:1 light, 4.35:1 dark, against a 4.5 floor): column headers, row sub-labels, sidebar section labels. Invisible in every screenshot: a colour that looks tastefully quiet and a colour that fails AA are indistinguishable by eye.
 
 - **Read computed styles out of the running page and compute the ratio.** A design review that only looks is half a review.
 - **Trap 1: `getComputedStyle` returns modern colour functions unconverted** (`oklch(...)`, `lab(...)`). Parsing those numbers as RGB yields confident nonsense. Resolve through a canvas `fillStyle` round-trip instead.
@@ -877,57 +877,57 @@ The pre-existing case had the same bug, and the runbook recorded **18/18 green**
 
 #### A CSS `text-transform` defect is invisible to every text assertion, in every tier
 
-**2026-08-08, DrillLogify Web.** An assay table rendered its element columns through an uppercasing micro-label, so silver `Ag` displayed as `AG` and arsenic `As` as the English word `AS` — chemical symbols whose **case is their meaning**. It had shipped that way from day one.
+**2026-08-08.** An inspection table rendered its unit columns through an uppercasing micro-label, so milligrams `mg` and megagrams `Mg` both displayed as `MG`: unit symbols whose **case is their meaning**. It had shipped that way from day one.
 
-- **No text assertion can see it.** CSS casing does not change `textContent`, so `getByRole`, `getByText` and every unit assertion pass identically whether the page reads `Ag ppm` or `AG PPM`. Only `getComputedStyle(el).textTransform` distinguishes them, and only a human reading the screen suspects there is anything to check.
+- **No text assertion can see it.** CSS casing does not change `textContent`, so `getByRole`, `getByText` and every unit assertion pass identically whether the page reads `5 mg` or `5 MG`. Only `getComputedStyle(el).textTransform` distinguishes them, and only a human reading the screen suspects there is anything to check.
 - **Assert the computed style wherever a rendered string's CASE carries meaning:** chemical symbols, unit prefixes (`mV` vs `MV`, `µ` vs `M`), `pH`, gene names, currency and country codes, any identifier the user will retype.
-- Same family as the `µS/cm → ΜS/CM` trap: the label was correct and the *presentation* corrupted it.
+- Same family as the `µm → ΜM` trap: the label was correct and the *presentation* corrupted it.
 
 #### An `sx`/inline style loses to a theme rule written as a descendant selector
 
-**2026-08-08, DrillLogify Web.** The fix for the above — `textTransform: 'none'` on the header cell — did nothing at all, and the page looked completely unchanged after a correct-looking change. The theme uppercases every table head via `MuiTableHead → '& .MuiTableCell-head'`, specificity **0,2,0** against the `sx` prop's generated single class at **0,1,0**.
+**2026-08-08.** The fix for the above (`textTransform: 'none'` on the header cell) did nothing at all, and the page looked completely unchanged after a correct-looking change. The theme uppercases every table head via `MuiTableHead → '& .MuiTableCell-head'`, specificity **0,2,0** against the `sx` prop's generated single class at **0,1,0**.
 
 - **Put the override on a CHILD element**, where a directly-set value beats an inherited one regardless of specificity.
 - **The tell is a style that "does not apply" on a component library that ships descendant-selector theming.** Before assuming the prop is wrong, read the theme for a `'& .Mui…'` rule targeting the same property.
 
 #### An anti-vacuity test must prove the PARSER resolves, not merely that files were walked
 
-**2026-08-08, DrillLogify Web.** A new static gate shipped **green with four of its checks seeing nothing**: `\b` inside a JS template literal is the **backspace character**, not a word boundary, so ``new RegExp(`<${component}\b`)`` matched zero elements. The anti-vacuity test asserted only `files.length > 400`, which was true and beside the point.
+**2026-08-08.** A new static gate shipped **green with four of its checks seeing nothing**: `\b` inside a JS template literal is the **backspace character**, not a word boundary, so ``new RegExp(`<${component}\b`)`` matched zero elements. The anti-vacuity test asserted only `files.length > 400`, which was true and beside the point.
 
 - **Assert a known-nonzero count from the parser itself** (">100 TextFields", ">50 FormSections"), not from the file walker.
 - **A gate that finds nothing is indistinguishable from a codebase that is clean**, and it is by far the more likely of the two. Prove a new gate fails against the unfixed code before trusting it green.
 
 #### Measure the IMMEDIATE child before calling a wrapped-control pattern a defect
 
-**2026-08-08, DrillLogify Web.** A scan for "a `Tooltip` around a disabled element" (which fires no events, so the explanation dies exactly when the reader is asking why the control did nothing) returned **23 sites**. Measuring the immediate child rather than the subtree returned **11**. The other twelve wrapped the disabled control in a `<span>` first, which is the library's documented workaround and is **correct** — the span still fires events. The app shell's Sync button was among them.
+**2026-08-08.** A scan for "a `Tooltip` around a disabled element" (which fires no events, so the explanation dies exactly when the reader is asking why the control did nothing) returned **23 sites**. Measuring the immediate child rather than the subtree returned **11**. The other twelve wrapped the disabled control in a `<span>` first, which is the library's documented workaround and is **correct**: the span still fires events. The app shell's Sync button was among them.
 
 - **A sweep of the 23 would have broken a dozen working tooltips**, and the figure had already been quoted to the user as a backlog.
 - **Subtree searches over-report by exactly the population that already applied the fix**, which is the worst possible bias: the sites that did it right look identical to the sites that did nothing.
 
 #### A wait helper that asserts an ABSENCE never waits
 
-**2026-08-08, DrillLogify Web.** A shared `areaReady()` helper was `await expect(page.getByText('Loading…')).toHaveCount(0)`. That is true *before* the component mounts as well as after, so it returned instantly and the next step ran against a page with no table. Two cases failed on a probe finding zero column headers, and one on "Database not initialized".
+**2026-08-08.** A shared `areaReady()` helper was `await expect(page.getByText('Loading…')).toHaveCount(0)`. That is true *before* the component mounts as well as after, so it returned instantly and the next step ran against a page with no table. Two cases failed on a probe finding zero column headers, and one on "Database not initialized".
 
 - **Wait on a positive signal first** (the table, the empty state, the heading), then on the absence.
 - Same shape as the rule that absence assertions need a positive control, applied to waits rather than to assertions.
 
 #### A fixture can trip the feature's own guard, and the case then asserts what the app is right to refuse
 
-**2026-08-08, DrillLogify Web.** Three cases seeded *only* above-cutoff intervals, so the composited result covered 100% of the sampled length, the app's own catch-all guard correctly reported the cutoff instead of stating a finding, and the cases failed asserting the finding.
+**2026-08-08.** Three cases seeded *only* above-threshold weight bands, so the combined result covered 100% of the inspected weight, the app's own catch-all guard correctly reported the threshold instead of stating a finding, and the cases failed asserting the finding.
 
-- **Where a feature has a guard, the fixture for the normal path must stay clear of it** — here by seeding a barren tail so the cutoff genuinely selects.
+- **Where a feature has a guard, the fixture for the normal path must stay clear of it**, here by seeding a below-threshold tail so the threshold genuinely selects.
 - **Recognise this shape rather than "fixing" it by weakening the assertion**: the failure is the guard proving itself on its first run.
 
 #### `getByText('SOME_CONSTANT')` cannot prove a raw enum is absent
 
-**2026-08-08, DrillLogify Web.** An assertion that the storage value `VALIDATED` never reaches the reader was satisfied by the correctly-rendered `Validated`, because Playwright's `getByText` with a **string** matches case-insensitive substring. The assertion could never have failed.
+**2026-08-08.** An assertion that the storage value `VALIDATED` never reaches the reader was satisfied by the correctly-rendered `Validated`, because Playwright's `getByText` with a **string** matches case-insensitive substring. The assertion could never have failed.
 
 - **Whenever the point of an assertion is CASE, compare the rendered text exactly** — `allInnerTexts()` plus an equality check, or `getByRole(role, { name, exact: true })`.
 - The same trap makes "the raw code never appears" checks vacuous for any label that is a case-variant of its code.
 
 #### A devtools audit hint is not a defect report, and "fixing" one can destroy an accessible name
 
-**2026-08-08, DrillLogify Web.** Chrome's issues panel reported *"A form field element should have an id or name attribute"* against a component-library `Select`. Adding `name` satisfied it. The library then derived a `buttonId` from that name and set it as **both** the element's `id` and its `aria-labelledby`, so the combobox labelled itself; `aria-labelledby` beats `aria-label`, and the control silently lost the name it already had. **Five cases died** on a `getByLabel` that had worked for months.
+**2026-08-08.** Chrome's issues panel reported *"A form field element should have an id or name attribute"* against a component-library `Select`. Adding `name` satisfied it. The library then derived a `buttonId` from that name and set it as **both** the element's `id` and its `aria-labelledby`, so the combobox labelled itself; `aria-labelledby` beats `aria-label`, and the control silently lost the name it already had. **Five cases died** on a `getByLabel` that had worked for months.
 
 - **Nothing in the usual net sees it.** The page renders correctly, the console is clean, the control works with a mouse and a keyboard, and the failure screenshot shows `combobox "Active project": <value>` looking perfect. Only a locator that resolves *by name* fails.
 - **Read what the hint is actually about.** This one concerns autofill and form serialisation, and the element it named was a hidden `aria-hidden="true"`, `tabIndex="-1"` input on a page with no form. The audit had nothing to say about the accessibility tree, which is what the change broke.
@@ -936,7 +936,7 @@ The pre-existing case had the same bug, and the runbook recorded **18/18 green**
 
 #### A "change the selection to X" case must first assert the value it is changing FROM
 
-**2026-08-08, DrillLogify Web.** A case opened a page, selected project X from a dropdown, and asserted the dropdown showed X. It passed while the control had never moved: the list was ordered newest-first, so X was **already selected** on load, and the component library fires **no `onChange` when you pick the option that is already picked** (MUI's `SelectInput` guards on `value !== newValue`). The handler never ran and nothing was persisted.
+**2026-08-08.** A case opened a page, selected project X from a dropdown, and asserted the dropdown showed X. It passed while the control had never moved: the list was ordered newest-first, so X was **already selected** on load, and the component library fires **no `onChange` when you pick the option that is already picked** (MUI's `SelectInput` guards on `value !== newValue`). The handler never ran and nothing was persisted.
 
 - **Only the side-effect assertion caught it.** The case also read the storage key the handler writes, which came back `null`. Had it asserted the control alone — the obvious way to write it — it would have passed forever.
 - **The precondition is the fix.** Assert the value you are changing *from*, then change it. Without that the case asserts an end state without ever proving a transition, which is a tautology dressed as coverage.
@@ -945,7 +945,7 @@ The pre-existing case had the same bug, and the runbook recorded **18/18 green**
 
 #### An area that owns no entities inherits every fixture, so it expires when a NEIGHBOUR changes
 
-**2026-08-08, DrillLogify Web.** A read-only board's case asserted that a newly created record showed one status. The create default had moved to a different value **three days after that runbook's last recorded run**, and the *neighbouring* runbook that owns the entity recorded the new value correctly the whole time. So two runbooks in one repo contradicted each other in prose for twelve days, and no gate reads prose.
+**2026-08-08.** A read-only board's case asserted that a newly created record showed one status. The create default had moved to a different value **three days after that runbook's last recorded run**, and the *neighbouring* runbook that owns the entity recorded the new value correctly the whole time. So two runbooks in one repo contradicted each other in prose for twelve days, and no gate reads prose.
 
 - **Diff the runbook's last-run date against `git log` for the entities it borrows, not just for its own page.** An area with no tables of its own has no changes of its own to look at, which is exactly why its author looks nowhere.
 - **Its expiry is the earliest change in any area it depends on**, so the check is a `git log --since=<last run> -- <each dependency>`, one line, run before writing anything.
@@ -953,7 +953,7 @@ The pre-existing case had the same bug, and the runbook recorded **18/18 green**
 
 #### Whenever one record hides another, write the case for the hider disappearing
 
-**2026-08-08, DrillLogify Web.** A board suppressed a parent card "in favour of" its child by testing whether a foreign key was set. When the child was cancelled it was filtered off the board, but the parent stayed suppressed — so **both** vanished, the emptiness check went true, and the page rendered *"No samples in the lab workflow yet"* over live work and real records.
+**2026-08-08.** A board suppressed a parent card "in favour of" its child by testing whether a foreign key was set. When the child was cancelled it was filtered off the board, but the parent stayed suppressed, so **both** vanished, the emptiness check went true, and the page rendered *"No items in the inspection workflow yet"* over live work and real records.
 
 - **Suppress on "the other thing is actually rendered", never on "a foreign key is set".** The rule exists to stop one item appearing twice; with nothing else on screen there is nothing to appear twice.
 - **One rule covers every way the hider can go**: cancelled, soft-deleted, filtered out by a status rule, not yet downloaded, or belonging to a page the reader has scoped away.
@@ -961,9 +961,9 @@ The pre-existing case had the same bug, and the runbook recorded **18/18 green**
 
 #### Read the validator before seeding an edge case
 
-**2026-08-08, DrillLogify Web.** A fixture for "a rollup with no depth range" was rejected by the repository with `Sample depth interval is required`: depths may be omitted only for one narrow category of record. The rejection was the good outcome — a laxer repository would have created a row the app can never hold, and the case would have quietly tested a fiction.
+**2026-08-08.** A fixture for "a rollup with no weight range" was rejected by the repository with `Item weight band is required`: weights may be omitted only for one narrow category of record. The rejection was the good outcome: a laxer repository would have created a row the app can never hold, and the case would have quietly tested a fiction.
 
-- **Prefer the domain scenario that legitimately produces the edge case.** Here a quality-control standard inserted into the sample stream, which is a real thing a geologist does and genuinely has no drilled interval, rather than a depthless core sample, which is not a thing at all.
+- **Prefer the domain scenario that legitimately produces the edge case.** Here a void label scanned into the item list to keep its numbering unbroken, which is a real thing a clerk does and genuinely has no weight band, rather than a weightless item, which is not a thing at all.
 - **A seed that bypasses the app's own creation path also bypasses its validation**, so a raw insert would have hidden this. Seeding through the repository is what turned an invented fixture into the right one.
 - Related trap in the same case: an aggregate computed with `MIN`/`MAX` **across a group** means the edge-case row needs its own group, or a normal sibling supplies the value and the branch never renders.
 
@@ -971,7 +971,7 @@ The pre-existing case had the same bug, and the runbook recorded **18/18 green**
 
 #### `getByRole` reads the ROLE ATTRIBUTE; the browser reads ARIA's ownership rules on top, and a green role query proves nothing about what a screen reader hears
 
-**2026-08-07, DrillLogify Web.** A grouped autocomplete nested each group's options inside a plain `<ul>` inside a **role-less** `<li>`, both direct children of `ul[role="listbox"]`. That breaks the listbox → option ownership ARIA requires, so Chrome **discarded** the `role="option"` the markup claimed and exposed **fifteen unnamed `listitem`s**, the three group headings as bare `generic`s, and `aria-activedescendant` pointing at something the browser did not consider selectable.
+**2026-08-07.** A grouped autocomplete nested each group's options inside a plain `<ul>` inside a **role-less** `<li>`, both direct children of `ul[role="listbox"]`. That breaks the listbox → option ownership ARIA requires, so Chrome **discarded** the `role="option"` the markup claimed and exposed **fifteen unnamed `listitem`s**, the three group headings as bare `generic`s, and `aria-activedescendant` pointing at something the browser did not consider selectable.
 
 The spec had been resolving `getByRole('option')` to fifteen elements since the day the feature shipped. The suite reported a healthy, navigable list. A screen reader got fifteen blank rows. **Nothing in the test tier could see it, and one assertion actively said the opposite.**
 
@@ -983,7 +983,7 @@ The spec had been resolving `getByRole('option')` to fifteen elements since the 
 
 #### A result cap is invisible at fixture scale, and the fixture is exactly why it survives
 
-**2026-08-07, DrillLogify Web.** A search returned five matches per type and said nothing about the rest. Every harness test seeds two or three rows, so five was never reached and the cases would have passed forever. Against the real development database one query matched **28 holes, 1,711 samples and 9 batches** — the reader saw fifteen of 1,748, with nothing on screen admitting it.
+**2026-08-07.** A search returned five matches per type and said nothing about the rest. Every harness test seeds two or three rows, so five was never reached and the cases would have passed forever. Against the real development database one query matched **28 parcels, 1,711 items and 9 batches**: the reader saw fifteen of 1,748, with nothing on screen admitting it.
 
 - **Ask the datastore what a realistic query returns before writing the coverage map.** One `SELECT COUNT(*)` turns "the list looks fine" into a defect with a ratio.
 - **A case that exercises a cap must seed PAST it.** Seeding five against a limit of five proves nothing; seed six so the group has something to withhold, and assert the withheld count, not just the shown one.
@@ -991,14 +991,14 @@ The spec had been resolving `getByRole('option')` to fifteen elements since the 
 
 #### "Loading" and "empty" are different slots, and copy in the wrong one is dead code that renders the library's default
 
-**2026-08-07, DrillLogify Web.** The app set `noOptionsText={loading ? 'Searching…' : 'No matches'}`. The library renders `loadingText` while loading and consults `noOptionsText` only once it is not, so the `Searching…` arm could never be reached and every reader saw the library's untranslated **`Loading…`**. The runbook described `Searching…` as observable behaviour.
+**2026-08-07.** The app set `noOptionsText={loading ? 'Searching…' : 'No matches'}`. The library renders `loadingText` while loading and consults `noOptionsText` only once it is not, so the `Searching…` arm could never be reached and every reader saw the library's untranslated **`Loading…`**. The runbook described `Searching…` as observable behaviour.
 
 - **Sample a transient state over time rather than reading the settled one.** A 40 ms polling loop over the container's text content showed `Loading…` at 0 ms and the settled text at 308 ms. A single post-hoc assertion cannot see a state that has already gone.
 - **A ternary inside one slot is the tell** that the author expected that slot to handle both states. Check which slot the library actually renders for each state before writing the case.
 
 #### A keyboard shortcut registered on mount cannot be pressed straight after a navigation
 
-**2026-08-07, DrillLogify Web.** The only case to fail its first run did `goto` and immediately pressed the shortcut. `goto` resolves on load, well before the framework commits the component that registers the `window` listener, so the key reached a page that was not listening. It reads in the log exactly like a broken shortcut.
+**2026-08-07.** The only case to fail its first run did `goto` and immediately pressed the shortcut. `goto` resolves on load, well before the framework commits the component that registers the `window` listener, so the key reached a page that was not listening. It reads in the log exactly like a broken shortcut.
 
 - **Wait for something the component renders before sending it a key.** The sibling case in the same file passed only because it happened to click a heading first, which is an accident, not a design.
 - **A human never hits this**, because they cannot press a shortcut for a screen they have not seen — which is the general shape: any precondition the manual profile satisfies by being slow is one the automated profile has to state.
@@ -1006,7 +1006,7 @@ The spec had been resolving `getByRole('option')` to fifteen elements since the 
 
 #### "The behaviour stays here" is a coverage claim, and it needs a case here
 
-**2026-08-07, DrillLogify Web.** A runbook recorded that a control belonged to another area's case and that the *behaviour behind it* stayed in this one. The other area's case genuinely covered the control. Nothing in either file ever exercised the behaviour, so a whole entry point was uncovered while both documents read as though ownership had been settled.
+**2026-08-07.** A runbook recorded that a control belonged to another area's case and that the *behaviour behind it* stayed in this one. The other area's case genuinely covered the control. Nothing in either file ever exercised the behaviour, so a whole entry point was uncovered while both documents read as though ownership had been settled.
 
 - This is the mirror of the known deferral trap. That one is a deferral naming a **file** instead of a case ID; this one **keeps** the half that nobody then writes.
 - **Both halves of a split need a case ID before the split is finished.** When you write "X is owned by `other.md` TC-…, Y stays here", the sentence is not complete until "here" names a TC too.
@@ -1015,19 +1015,19 @@ The spec had been resolving `getByRole('option')` to fifteen elements since the 
 
 #### Adding an `aria-label` to a CHILD pollutes the parent's name, wherever the parent is named from its contents
 
-**2026-08-07, DrillLogify Web.** Fixing one accessibility gap created another. A column-resize handle had no role and no name, so it was unreachable by keyboard; giving it `role="separator"` and `aria-label="Resize Project Name column"` fixed that and was verified working. But the handle is a child of the `<th>`, and `columnheader` takes its name **from its contents**, so every header in the grid started announcing as **"Project Name Resize Project Name column"**.
+**2026-08-07.** Fixing one accessibility gap created another. A column-resize handle had no role and no name, so it was unreachable by keyboard; giving it `role="separator"` and `aria-label="Resize Project Name column"` fixed that and was verified working. But the handle is a child of the `<th>`, and `columnheader` takes its name **from its contents**, so every header in the grid started announcing as **"Project Name Resize Project Name column"**.
 
 The cost was six failing cases in one run, four of them burning the full 240-second locator timeout, and a screen reader reading every column header twice over. The page looked and behaved perfectly throughout.
 
 - **The roles named from their contents are the trap**: `columnheader`, `rowheader`, `cell`, `button`, `link`, `heading`, `option`, `menuitem`, `gridcell`. Adding a *named* child to any of them changes the parent's name.
 - **Fix by pinning the parent's name** (`aria-label` on the container), not by removing the child's. An explicit label wins over name-from-contents, so the child keeps the name it needs and the parent stops absorbing it.
-- **The tell in a run is an ANCHORED regex that suddenly cannot match** while its unanchored sibling still passes: `/^Depth From$/` dies, `/Depth From/` survives. That asymmetry points straight at extra text in the name.
+- **The tell in a run is an ANCHORED regex that suddenly cannot match** while its unanchored sibling still passes: `/^Weight From$/` dies, `/Weight From/` survives. That asymmetry points straight at extra text in the name.
 - **Assert a name with `toHaveAccessibleName('<exact string>')`, not a loose regex**, precisely so this shows up as a diff of the whole name rather than a silent pass.
 - Generalises past testing: this is the same mechanism as a `Tooltip` relabelling its child, one level up.
 
 #### A list sized by the USER'S data freezes on real data, and every fixture hides it
 
-**2026-08-07, DrillLogify Web.** A column-filter menu rendered one checkbox row per distinct value in that column, with no length guard. The harness creates two or three rows per test, so the list was two items, the case was instant, and it passed on every run for months.
+**2026-08-07.** A column-filter menu rendered one checkbox row per distinct value in that column, with no length guard. The harness creates two or three rows per test, so the list was two items, the case was instant, and it passed on every run for months.
 
 Driven against the developer database, the same menu on a column holding **6,912** distinct values took the page from **5,514 to 53,964 DOM nodes** and about **17 seconds** to open. On a column holding **8,518**, it hung the renderer past a 45-second tool timeout. Capping the list at 200, with a line naming the count and how to narrow, took it to **+140 nodes**.
 
@@ -1038,7 +1038,7 @@ Driven against the developer database, the same menu on a column holding **6,912
 
 #### A query parameter with producers and no consumer fails silently, forever
 
-**2026-08-07, DrillLogify Web.** A dashboard linked to `/database?table=<name>` from every record-type chip. The target page never read the parameter, so every chip landed on whichever table happened to be first. No error, no console line, no failing test, and the area's runbook described the deep links as working, which is how the claim survived being false.
+**2026-08-07.** A dashboard linked to `/database?table=<name>` from every record-type chip. The target page never read the parameter, so every chip landed on whichever table happened to be first. No error, no console line, no failing test, and the area's runbook described the deep links as working, which is how the claim survived being false.
 
 - **Grep a parameter's PRODUCERS as well as its consumer.** One `grep -rn "?param=" src/` finds the links; the absence of the read in the target is the other half of the answer.
 - **Check the producer's value space exists in the consumer.** Two of the chipped record types had no destination at all, so those links could never resolve even after the fix. That is a second finding, and a product question rather than a bug.
@@ -1046,7 +1046,7 @@ Driven against the developer database, the same menu on a column holding **6,912
 
 #### A contrast probe that ignores the alpha channel over-reports by 4x
 
-**2026-08-07, DrillLogify Web.** A dark theme's muted token is `rgba(221, 232, 245, 0.4)`. Reading the first three channels as opaque reported **13.6:1**; composited against its real background it is **3.27:1**. The probe said the theme passed comfortably while three elements were failing AA.
+**2026-08-07.** A dark theme's muted token is `rgba(221, 232, 245, 0.4)`. Reading the first three channels as opaque reported **13.6:1**; composited against its real background it is **3.27:1**. The probe said the theme passed comfortably while three elements were failing AA.
 
 - **Composite before measuring:** `result = a*fg + (1-a)*bg`, against the nearest ancestor with a non-transparent background, then compute the ratio. A probe that parses `rgb()` and ignores a fourth channel is worse than no probe, because it produces a number that looks authoritative.
 - **Check both themes and expect light to be the worse one.** The assumption runs the other way and it was wrong here: the same three elements measured 2.43 / 2.59 / 2.59 in light against 3.30 / 3.27 / 3.27 in dark.
@@ -1054,28 +1054,28 @@ Driven against the developer database, the same menu on a column holding **6,912
 
 #### "Read-only area" is a claim about the write calls, not a property of the name
 
-**2026-08-07, DrillLogify Web.** A runbook opened by declaring its area read-only, and used that to skip the entire persistence tier. One toolbar button created a row and navigated to it, and had done since before the runbook was written.
+**2026-08-07.** A runbook opened by declaring its area read-only, and used that to skip the entire persistence tier. One toolbar button created a row and navigated to it, and had done since before the runbook was written.
 
 - **Grep the page for repository or API writes before accepting the framing**, especially where the framing is what justifies skipping a tier. A framing that removes work is the one to check hardest.
 - **A read-only area still has an exhaustive Full case; it is just a different one.** With no form to reload values into, the both-ends round-trip has no second end. What must be exhaustive instead is the **rendering**: one case over one seeded table asserting that each value type (string, number, date, boolean, foreign key, enum, null) gets its own treatment. These are ordered branches in a single renderer, so a change to one can shadow another, and no single-type case can see that.
 
 #### Two counters over two mechanisms drift, and the noun they share is what hides it
 
-**2026-08-07, DrillLogify Web.** A "Columns" button badge read **9 hidden** while the menu it opens showed **7** unticked boxes, and a footer counted the other 2 separately as "2 empty columns hidden". Nothing was miscalculated: the badge's input was `total - rendered`, which silently folds in a second, unrelated hiding mechanism. Three numbers for two mechanisms, all using the word "hidden", all correct in isolation.
+**2026-08-07.** A "Columns" button badge read **9 hidden** while the menu it opens showed **7** unticked boxes, and a footer counted the other 2 separately as "2 empty columns hidden". Nothing was miscalculated: the badge's input was `total - rendered`, which silently folds in a second, unrelated hiding mechanism. Three numbers for two mechanisms, all using the word "hidden", all correct in isolation.
 
 - **When one noun labels two counters, assert them against each other in a case.** Read one number, open the thing it describes, count, compare. It is three lines, it needs no fixture, and it is the only check that can see this.
 - **The smell is a count derived by subtraction** rather than from the set it claims to describe. Count the thing; do not infer it from a difference.
 
 #### `stopPropagation` on a form control's key handler is a question about its parent
 
-**2026-08-07, DrillLogify Web.** A filter popover was built as a `role="menu"` containing text boxes and buttons, which are not valid menu children. Every input carried `onKeyDown={e => e.stopPropagation()}` so the menu's type-ahead would stop eating keystrokes, and the container logged a library error on **every single open**, in a page nobody had read the console on. Rebuilding it as a popover with a real menu list wrapping only the menu-shaped actions deleted every one of those calls.
+**2026-08-07.** A filter popover was built as a `role="menu"` containing text boxes and buttons, which are not valid menu children. Every input carried `onKeyDown={e => e.stopPropagation()}` so the menu's type-ahead would stop eating keystrokes, and the container logged a library error on **every single open**, in a page nobody had read the console on. Rebuilding it as a popover with a real menu list wrapping only the menu-shaped actions deleted every one of those calls.
 
 - **Read a `stopPropagation` on a keyboard handler as a smell, not a fix.** It usually means a control is inside a container whose keyboard model does not expect it.
 - ⚠️ **The conversion changes roles, so re-derive every locator in the area.** What stays in the list keeps `menuitem`; what moves out does not. Controls can also *gain* accessible names they never had, which is a win but breaks any locator that worked around their absence.
 
 #### A stated absence may name a MECHANISM, never an outcome
 
-**2026-08-06, DrillLogify Web.** A backup area's out-of-scope paragraph read: *"the automatic backup (every 30 min) and the rotation are background behaviours with no user-facing trigger, not automatable here."* Every word of that is true of the **30-minute timer**. None of it is true of the **list of five snapshots and their five restore buttons**, which are on screen whenever snapshots exist and which the same function the timer calls populates in about a second from a `page.evaluate`.
+**2026-08-06.** A backup area's out-of-scope paragraph read: *"the automatic backup (every 30 min) and the rotation are background behaviours with no user-facing trigger, not automatable here."* Every word of that is true of the **30-minute timer**. None of it is true of the **list of five snapshots and their five restore buttons**, which are on screen whenever snapshots exist and which the same function the timer calls populates in about a second from a `page.evaluate`.
 
 The cost was measured. All five restore buttons carried the accessible name `Restore this backup`, so a screen reader announced five identical buttons and any role-plus-name locator resolved to five elements and died on strict mode. Nothing had ever tested them, because the runbook said they were untestable, and it said so because that one sentence conflated the trigger with everything downstream of it. The feature had shipped that way from the start.
 
@@ -1088,7 +1088,7 @@ The cost was measured. All five restore buttons carried the accessible name `Res
 
 #### A closing modal hides the page from role queries but not from text queries
 
-**2026-08-06, DrillLogify Web.** Three tests in one suite asserted a destructive action's outcome message (**passed**) and then a control on the surface behind the now-closed dialog (**failed**, "unable to find"). The dialog-closing state update had already run. The dialog was in its exit transition, and a mounted modal puts `aria-hidden` on its siblings: `getByRole` honours that, `getByText` does not.
+**2026-08-06.** Three tests in one suite asserted a destructive action's outcome message (**passed**) and then a control on the surface behind the now-closed dialog (**failed**, "unable to find"). The dialog-closing state update had already run. The dialog was in its exit transition, and a mounted modal puts `aria-hidden` on its siblings: `getByRole` honours that, `getByText` does not.
 
 The failure is unusually hard to read, because the query that fails is on an element the query that just passed proved was rendered. It presents as a rendering bug in the component under test.
 
@@ -1099,7 +1099,7 @@ The failure is unusually hard to read, because the query that fails is on an ele
 
 #### A surface that pins its own background but not its own foreground is invisible in the other theme
 
-**2026-08-05, DrillLogify Web.** A sign-in page is deliberately dark in **both** light and dark themes, a ratified brand decision. The dev-persona menu on it pinned its paper to a hard-coded dark colour and left the item labels to take the theme's text colour. In light mode every label rendered near-black on near-black: **1.04:1**, measured. The menu looked empty. It had been that way for months.
+**2026-08-05.** A sign-in page is deliberately dark in **both** light and dark themes, a ratified brand decision. The dev-persona menu on it pinned its paper to a hard-coded dark colour and left the item labels to take the theme's text colour. In light mode every label rendered near-black on near-black: **1.04:1**, measured. The menu looked empty. It had been that way for months.
 
 Nothing in the usual net can see it:
 
@@ -1115,7 +1115,7 @@ What to do:
 
 #### A parent route wrapper's redirect beats a child handler's `navigate()`
 
-**2026-08-05, DrillLogify Web.** A sign-in handler read a saved "where you were heading" destination and called `navigate(destination)`. Signing in also updates auth state, which re-renders the **parent** public-route wrapper, whose `<Navigate to="/" replace />` runs as an effect after commit and therefore lands last. The user arrived at the dashboard.
+**2026-08-05.** A sign-in handler read a saved "where you were heading" destination and called `navigate(destination)`. Signing in also updates auth state, which re-renders the **parent** public-route wrapper, whose `<Navigate to="/" replace />` runs as an effect after commit and therefore lands last. The user arrived at the dashboard.
 
 The misleading part is the evidence: the destination had been read **and cleared**, so the store looked right, the feature looked implemented, and only the final URL disagreed. It had stayed invisible because the handler and the wrapper happened to choose the same target until one of them stopped.
 
@@ -1124,14 +1124,14 @@ The misleading part is the evidence: the destination had been read **and cleared
 
 #### A copy-parity gate that greps the whole source cannot tell user copy from a log line
 
-**2026-08-05, DrillLogify Web.** A gate exists to stop a spec waiting on an outcome message the app never says; it checks whether the phrase appears anywhere under `src/`. The phrase `Updated to version` was satisfied by two `console.log` template strings in unrelated services, so the gate would have passed with the user-facing message deleted entirely.
+**2026-08-05.** A gate exists to stop a spec waiting on an outcome message the app never says; it checks whether the phrase appears anywhere under `src/`. The phrase `Updated to version` was satisfied by two `console.log` template strings in unrelated services, so the gate would have passed with the user-facing message deleted entirely.
 
 - **A containment check over all source is a staleness detector, never an existence proof.** Read a green result as "not obviously wrong", and say so where the runbook cites the gate.
 - **Write the copy as one contiguous literal** where a gate is meant to check it. Splitting a phrase for emphasis (`Updated to <strong>version {x}</strong>`) removes the only thing the gate could match; moving the emphasis (`Updated to version <strong>{x}</strong>`) keeps both the design and the check.
 
 #### A destructive-action case must re-seed the harness's own settings afterwards
 
-**2026-08-05, DrillLogify Web.** A "wipe local data" recovery action clears every storage key carrying the app's prefix. That includes the key the harness writes to hold **background sync off** for the duration of a test, and the service's built-in default is on. So the case that wiped the device and then asserted the device was empty was racing a background sync that would refill it.
+**2026-08-05.** A "wipe local data" recovery action clears every storage key carrying the app's prefix. That includes the key the harness writes to hold **background sync off** for the duration of a test, and the service's built-in default is on. So the case that wiped the device and then asserted the device was empty was racing a background sync that would refill it.
 
 **It passed.** That is the whole lesson: the race was won, not avoided, and a green result on a racy assertion is indistinguishable from a green result on a sound one. It was caught by reading the wipe's implementation, not by running anything.
 
@@ -1140,7 +1140,7 @@ The misleading part is the evidence: the destination had been read **and cleared
 
 #### An ownership note that lists only EXCLUSIONS leaves the inclusions uncounted
 
-**2026-08-05, DrillLogify Web.** A high-traffic shell runbook opened with three careful ownership exclusions — search belongs elsewhere, sync belongs elsewhere, the boot screens belong elsewhere — and never enumerated what it *did* own. A whole header control, an issues indicator carrying ten distinct issue kinds, a count badge and two severity levels, had **zero** coverage in any of the repo's 45 runbooks. Nobody had noticed, because every reader checked the three exclusions and found them correct.
+**2026-08-05.** A high-traffic shell runbook opened with three careful ownership exclusions (search belongs elsewhere, sync belongs elsewhere, the boot screens belong elsewhere) and never enumerated what it *did* own. A whole header control, an issues indicator carrying ten distinct issue kinds, a count badge and two severity levels, had **zero** coverage in any of the repo's 45 runbooks. Nobody had noticed, because every reader checked the three exclusions and found them correct.
 
 - **State the boundary in both directions.** An exclusions-only note is a list of things you have thought about; it says nothing about the remainder.
 - **State it most carefully where it reads oddly.** Several of those issue kinds are *about* sync, which is exactly why each reader assumed the sync runbook had them. Write the awkward sentence: "these conditions concern X, but the control is ours."
@@ -1148,7 +1148,7 @@ The misleading part is the evidence: the destination had been read **and cleared
 
 #### A case whose `Expected` promises more than its spec asserts is invisible to an ID-based gate
 
-**2026-08-05, DrillLogify Web.** A theme-menu case's Expected column read "menu opens with Light, Dark, System, then a **Style** group of palette variants". The spec asserted the three mode items and nothing whatsoever about the group — no options, no switching, no persistence. Both CI parity gates reported clean, because one compares TC ids and the other compares button names, and **neither reads what an `Expected` cell claims**.
+**2026-08-05.** A theme-menu case's Expected column read "menu opens with Light, Dark, System, then a **Style** group of palette variants". The spec asserted the three mode items and nothing whatsoever about the group: no options, no switching, no persistence. Both CI parity gates reported clean, because one compares TC ids and the other compares button names, and **neither reads what an `Expected` cell claims**.
 
 - **When a case's Expected names something, check the spec asserts it.** The 1:1 gate proves a case has *a* test, never that the test does what the case says.
 - **This is the reverse-direction check** in Common mistakes: policing "every case has a test" is easy, and the half nobody polices is "every promise has an assertion".
@@ -1156,7 +1156,7 @@ The misleading part is the evidence: the destination had been read **and cleared
 
 #### A modal-based overlay portals OUT of its landmark at small breakpoints
 
-**2026-08-05, DrillLogify Web.** Below the mobile breakpoint the nav drawer swaps to the component library's `temporary` variant, which is a modal and therefore renders into `document.body` — outside the `navigation` landmark that every other case in the spec scopes to. The landmark-scoped locator matched **zero** elements and the click burned the full 240-second test timeout, while the drawer was plainly on screen and the identical locator worked on desktop.
+**2026-08-05.** Below the mobile breakpoint the nav drawer swaps to the component library's `temporary` variant, which is a modal and therefore renders into `document.body`, outside the `navigation` landmark that every other case in the spec scopes to. The landmark-scoped locator matched **zero** elements and the click burned the full 240-second test timeout, while the drawer was plainly on screen and the identical locator worked on desktop.
 
 - **Verifying a locator on one layout proves nothing about the other**, even when a single component generates both. The live browser pass had missed it entirely, having queried the drawer's own class directly.
 - **Keep a second helper scoped to the surface itself** (the drawer paper, the dialog, the popover) and use it in every small-screen case. Say *why* in the helper's docstring, or the next author will "simplify" it back.
@@ -1164,15 +1164,15 @@ The misleading part is the evidence: the destination had been read **and cleared
 
 #### Three assertion traps that each read as an app failure
 
-**2026-08-05, DrillLogify Web.** All three surfaced in one run, and all three were test bugs that looked like defects.
+**2026-08-05.** All three surfaced in one run, and all three were test bugs that looked like defects.
 
-- **A whole-element text match reads CONCATENATED text.** A menu's lines arrive glued together (`…Forge SoftwareEnterprise Plan…`), so a regex anchored with `\b` can never match. The plain-string form it replaced worked only because a string is matched as a substring. **Do not add word boundaries to a whole-element text assertion.**
+- **A whole-element text match reads CONCATENATED text.** A menu's lines arrive glued together (`…Acme LtdEnterprise Plan…`), so a regex anchored with `\b` can never match. The plain-string form it replaced worked only because a string is matched as a substring. **Do not add word boundaries to a whole-element text assertion.**
 - **A tooltip stays mounted through its leave transition.** Hovering a second target briefly puts two on the page, so an unnamed `getByRole('tooltip')` trips strict mode on the *second* assertion while the first passed. Address them by role **and** name.
 - **A page snapshot attached to a failure is captured after it.** A geometry case that measured before its lazy route had rendered read a null heading, and its own evidence showed a fully rendered page. Wait on the page's own heading, not just on the shell around it.
 
 #### A menu that stays open removes its own trigger from the accessibility tree
 
-**2026-08-05, DrillLogify Web.** A theme picker was changed to apply live without dismissing, so its two axes (light/dark, and the palette family) could be compared. Two cases that asserted the trigger's accessible name — `Change theme, currently Light` — immediately failed, because the library's menu is a **modal**: while it is open the rest of the page is `aria-hidden`. The name updated correctly, somewhere no screen reader and no locator could reach.
+**2026-08-05.** A theme picker was changed to apply live without dismissing, so its two axes (light/dark, and the palette family) could be compared. Two cases that asserted the trigger's accessible name, `Change theme, currently Light`, immediately failed, because the library's menu is a **modal**: while it is open the rest of the page is `aria-hidden`. The name updated correctly, somewhere no screen reader and no locator could reach.
 
 - **A trigger that carries state in its name cannot be the live feedback for a stay-open picker.** Assert the chosen item's selected state *inside* the menu, plus a document-level signal (a `data-` attribute, a computed colour), and assert the trigger's name only after the menu closes.
 - **Raise it as a design question, not only a test fix.** If that name was the only confirmation a non-sighted reader got, the change made the control *less* accessible; the in-menu selected state is what has to carry it instead.
@@ -1180,14 +1180,14 @@ The misleading part is the evidence: the destination had been read **and cleared
 
 #### A `<footer>` inside `<main>` has no landmark role
 
-**2026-08-05, DrillLogify Web.** A runbook step told the tester to assert `contentinfo`. A `footer` element nested inside `main` (or `article`, or `section`) is **scoped**, so it exposes as a plain generic and that role can never appear. The spec passed regardless, because it happened to reach for a CSS element selector, so the two halves of a 1:1 pair disagreed and nothing said so.
+**2026-08-05.** A runbook step told the tester to assert `contentinfo`. A `footer` element nested inside `main` (or `article`, or `section`) is **scoped**, so it exposes as a plain generic and that role can never appear. The spec passed regardless, because it happened to reach for a CSS element selector, so the two halves of a 1:1 pair disagreed and nothing said so.
 
 - **Only a `footer` that is a direct child of `body` is `contentinfo`.** The same rule governs `header` and `banner`.
 - **Prose in an `Expected` column is checked by nobody.** Roles, landmark names and exact strings written only in markdown drift freely; the gates read ids and button names.
 
 #### A preference is not covered until something READS it
 
-**2026-08-04, DrillLogify Web.** A "Compact View" switch on the user-settings page had a runbook case, a passing spec test, a stored key, and **no consumer anywhere in the codebase**. The control changed nothing; its green case proved only that a switch flips. Every layer of the net was satisfied because each layer only ever checked the layer beside it: the case asserted the control, the spec asserted the case, the parity gate asserted the ids.
+**2026-08-04.** A "Compact View" switch on the user-settings page had a runbook case, a passing spec test, a stored key, and **no consumer anywhere in the codebase**. The control changed nothing; its green case proved only that a switch flips. Every layer of the net was satisfied because each layer only ever checked the layer beside it: the case asserted the control, the spec asserted the case, the parity gate asserted the ids.
 
 - **Write the case against the EFFECT, not the control.** Set the preference, then assert what it changes somewhere else in the app: a date rendering in the chosen format, a list getting denser, a column appearing. A case that only round-trips the control is a tautology dressed as coverage.
 - **The audit is seconds long.** For each settings key, grep it and count the readers. One reader (the settings page itself) means the control is dead.
@@ -1196,7 +1196,7 @@ The misleading part is the evidence: the destination had been read **and cleared
 
 #### An "out of scope" note is a claim with a shelf life
 
-**2026-08-04, DrillLogify Web.** Three of one runbook's stated absences were justified by real limitations that had since disappeared: the runner grants geolocation directly, the harness had gained role switching months earlier, and route interception reaches states one seeded backend cannot produce. Each reason still *read* plausibly, which is precisely why nobody re-checked it. The area sat at 8 cases against about 66 behaviours partly on the strength of those three notes.
+**2026-08-04.** Three of one runbook's stated absences were justified by real limitations that had since disappeared: the runner grants geolocation directly, the harness had gained role switching months earlier, and route interception reaches states one seeded backend cannot produce. Each reason still *read* plausibly, which is precisely why nobody re-checked it. The area sat at 8 cases against about 66 behaviours partly on the strength of those three notes.
 
 - **Re-test the premise, not the reason.** "Needs a real permission", "the harness only logs in as X", "one seeded tenant cannot produce this" are all statements about tooling, and tooling moves.
 - **Attack the stated absences first** when you reopen a runbook. They are where the coverage went to hide, and they are cheap to re-check.
@@ -1204,7 +1204,7 @@ The misleading part is the evidence: the destination had been read **and cleared
 
 #### Two surfaces showing the same thing need a shared implementation, not a shared namespace
 
-**2026-08-04, DrillLogify Web.** Two pages ran the same four diagnostics. They already agreed on a `sessionStorage` prefix and had still drifted: the check names differed in casing, one skipped a branch the other ran, and they stored their payloads under different keys. Sharing the namespace was **worse** than not sharing, because the flag one page wrote suppressed the other's work while the payload that page needed was absent, leaving it stating a status above an empty list.
+**2026-08-04.** Two pages ran the same four diagnostics. They already agreed on a `sessionStorage` prefix and had still drifted: the check names differed in casing, one skipped a branch the other ran, and they stored their payloads under different keys. Sharing the namespace was **worse** than not sharing, because the flag one page wrote suppressed the other's work while the payload that page needed was absent, leaving it stating a status above an empty list.
 
 - **Extract the logic, export the canonical names as a constant**, and have both runbooks assert that constant rather than retyping the strings.
 - **A shared storage prefix with no shared owner is the smell.** Two features reading one namespace must each validate what they restored rather than trust a boolean the other wrote.
@@ -1212,7 +1212,7 @@ The misleading part is the evidence: the destination had been read **and cleared
 
 #### A CSS-uppercased label matches its AUTHORED casing
 
-**2026-08-04, DrillLogify Web.** Micro-labels rendered upper-case through `text-transform`, which is the correct choice (casing the string in JS is what a screen reader announces, and it mangled `µS/cm` into `ΜS/CM`). So the screen reads `KEPT IN` while the matched text is `Kept in`. A spec written from a screenshot produced **twelve** assertions that could not pass.
+**2026-08-04.** Micro-labels rendered upper-case through `text-transform`, which is the correct choice (casing the string in JS is what a screen reader announces, and it mangled `µm` into `ΜM`). So the screen reads `KEPT IN` while the matched text is `Kept in`. A spec written from a screenshot produced **twelve** assertions that could not pass.
 
 - **Assert the string as written in the source**, with the exactness flag on. Without it the match is case-insensitive and passes while proving nothing about casing.
 - ⚠️ **A label split into per-segment elements to protect units or internal capitals is broken across elements**, so a whole-label match finds nothing. Address it by a segment, or by the value beside it.
@@ -1221,25 +1221,25 @@ The misleading part is the evidence: the destination had been read **and cleared
 
 #### Scope a heading or landmark COUNT to the page's main region
 
-**2026-08-04, DrillLogify Web.** Two of six run failures were the **app shell's** own headings counted against the page's outline: a tenant name in the app bar and a product name in the nav drawer. The page was correct both times, and the case pointed at the wrong file. Anything that **counts** elements rather than naming one needs a container (`getByRole('main')`), or the shell fails your case for you. Corollary worth noting in the runbook: if the shell's own headings are themselves wrong (both of those are values rendered as headings), that is the shell area's finding, not yours.
+**2026-08-04.** Two of six run failures were the **app shell's** own headings counted against the page's outline: a tenant name in the app bar and a product name in the nav drawer. The page was correct both times, and the case pointed at the wrong file. Anything that **counts** elements rather than naming one needs a container (`getByRole('main')`), or the shell fails your case for you. Corollary worth noting in the runbook: if the shell's own headings are themselves wrong (both of those are values rendered as headings), that is the shell area's finding, not yours.
 
 #### Read the branch, don't infer the constant
 
-**2026-08-04, DrillLogify Web.** A geolocation case expected the coordinate-system code for one datum where the app's own region table returns another for the same zone (GDA2020's `7800 + zone`, not GDA94's `283xx`). The wrong value looked authoritative in **both** the runbook and the spec, because it was written from domain knowledge rather than from the function. Derive an expected constant by reading the code that produces it, and cite the branch in the case so the next reader can check it in seconds.
+**2026-08-04.** A geolocation case expected the region code from one numbering scheme where the app's own region table returns another for the same zone (the newer scheme's `4200 + zone`, not the older scheme's `17xx`). The wrong value looked authoritative in **both** the runbook and the spec, because it was written from domain knowledge rather than from the function. Derive an expected constant by reading the code that produces it, and cite the branch in the case so the next reader can check it in seconds.
 
 #### Check a "scope to the card" locator resolves to ONE element
 
-**2026-08-04, DrillLogify Web.** Filtering containers by a heading they contain matched **both** the inner panel and the outer section card wrapping it, so scoping to "the card" failed strict mode. Nested containers sharing a class is the normal case in a component library, not the exception. Count the matches before trusting a filter, and take the innermost explicitly when that is what you mean.
+**2026-08-04.** Filtering containers by a heading they contain matched **both** the inner panel and the outer section card wrapping it, so scoping to "the card" failed strict mode. Nested containers sharing a class is the normal case in a component library, not the exception. Count the matches before trusting a filter, and take the innermost explicitly when that is what you mean.
 
 #### An ungated page still needs a persona case, and it is the inverse of the usual one
 
-**2026-08-04, DrillLogify Web.** For a page every role can reach, the guard worth asserting is that a **read-only persona gets in**, plus whichever regions differ by permission. A privileged persona proves none of it, and "no gate" is otherwise an untested claim sitting in the runbook header. Same discipline as the positive-control rule: the assertion has to be capable of failing.
+**2026-08-04.** For a page every role can reach, the guard worth asserting is that a **read-only persona gets in**, plus whichever regions differ by permission. A privileged persona proves none of it, and "no gate" is otherwise an untested claim sitting in the runbook header. Same discipline as the positive-control rule: the assertion has to be capable of failing.
 
 #### Template scaffolding the app cannot have (the "13 apologies" smell)
 
-**2026-07-26, Forge.Translation.** This template began life in an offline-first
+**2026-07-26.** This template began life in an offline-first
 app, so `F2 — sync conflict + soft-delete propagation` was marked *mandatory*.
-Forge.Translation is online CRUD (React SPA → ASP.NET → Postgres, no local
+The next one, a document web app, is online CRUD (React SPA → ASP.NET → Postgres, no local
 store). Every one of its **13** runbooks therefore carried a `### TC-…-F2`
 heading whose entire body explained why sync didn't apply — 13 separate
 apologies for the same absent feature, plus 5 more phantom `F1` headings saying
@@ -1280,7 +1280,7 @@ and is unrunnable by its actual audience.
 #### Per-runbook automation notes drift from reality
 
 A trailing "**pending the first green harness run**" that survives three green
-runs makes the whole file untrustworthy — and in Forge.Translation two files
+runs makes the whole file untrustworthy, and in a document web app two files
 contradicted **their own Run record a dozen lines above**, while a third
 described a bug a harness run had found and fixed while still claiming no run
 had happened. Re-derive these notes mechanically from the specs
@@ -1295,10 +1295,10 @@ hand-editing them, and check them whenever you touch the file.
 `getByRole(role, { name })` and `getByText(s)` match case-insensitive
 substrings by default. If one name is contained in another, Playwright throws a
 "strict mode violation: resolved to N elements" error. Symptom: a step that
-targets `spinbutton "Azimuth"` also matches `"Magnetic Azimuth"`.
+targets `spinbutton "Length"` also matches `"Internal Length"`.
 Fix: `{ name: '…', exact: true }` for roles; `getByText('…', { exact: true })`
-for text. Audit any form where two fields or messages share a word (Depth /
-Total Depth, Name / Display Name, etc.).
+for text. Audit any form where two fields or messages share a word (Weight /
+Total Weight, Name / Display Name, etc.).
 
 **Page heading collides with empty-state heading.**
 A page title (e.g. `<h5>Sync History`) substring-collides with the empty-state
@@ -1324,8 +1324,8 @@ with no name. That is an **app gap to fix**: add the `id`/`labelId` pair. Do not
 work around it with nth-child selectors.
 
 **Conditional / category-revealed Selects are the prime offenders.**
-Controls that only mount when a parent value is chosen (e.g. a "Duplicate Of"
-field shown only when Category = DUP) are easy to miss in an unnamed-Select
+Controls that only mount when a parent value is chosen (e.g. a "Return Reason"
+field shown only when Category = RETURN) are easy to miss in an unnamed-Select
 audit because they're hidden on the default render. Audit by toggling every
 branch, not just the default view.
 
@@ -1427,23 +1427,23 @@ Playwright matches the accessible name as a substring unless `exact: true` is
 passed, so the same default causes two opposite failures:
 
 - **Too loose.** `getByRole('button', { name: 'Review' })` also matches a sidebar
-  entry named **Duplicate Review**, so an absence assertion fails against an
+  entry named **Returns Review**, so an absence assertion fails against an
   element in completely different chrome, and a click can land on the wrong one.
   Any short, common label (`Review`, `Import`, `New`, `Edit`) needs `exact: true`,
   a landmark scope, or both.
 - **Too tight, once you fix the above.** A control whose name is built
-  conditionally (`aria-label={n > 0 ? 'Sync Hub, N changes waiting to upload' :
-  'Sync Hub'}`) keeps matching the bare `{ name: 'Sync Hub' }` *only because* of
+  conditionally (`aria-label={n > 0 ? 'Sync Queue, N changes waiting to upload' :
+  'Sync Queue'}`) keeps matching the bare `{ name: 'Sync Queue' }` *only because* of
   the substring default. Add `exact: true` and it silently stops matching the
   moment a case seeds anything, which reads as a flake: the same locator passes
   in one test and fails in the next depending only on what that test created.
 
-Prefer an **anchored regex** (`{ name: /^Sync Hub/ }`) where a name has a stable
+Prefer an **anchored regex** (`{ name: /^Sync Queue/ }`) where a name has a stable
 prefix and a variable tail, since it survives both directions and documents which
 half is stable; assert the whole string with `toHaveAccessibleName` only where the
 variable part is itself under test. Common wherever a visible badge is
 `aria-hidden` decoration and the number rides in the accessible name instead.
-(2026-07-31, DrillLogify Dashboard. Recorded first with the substring default
+(2026-07-31. Recorded first with the substring default
 stated backwards, and corrected only when a run proved it: **verify a framework's
 matching semantics against the docs or a run, never from memory** — the same rule
 this skill already applies to an app's own copy.)
@@ -1467,7 +1467,7 @@ doesn't carry, or scope to the page content.
 
 **When that card's title ALSO collides, stop working around it and fix the app: the a11y bug and the selector gap are the same bug.**
 The text-click fallback above only holds while the title is unique. On a
-dashboard it usually is not: a KPI tile labelled "Drill Holes" collides with the
+dashboard it usually is not: a KPI tile labelled "Parcels" collides with the
 sidebar entry *and* with a per-type chip of the same name, so `getByText`
 resolves to three elements and trips strict mode with no scoping that separates
 them. At that point the workaround is exhausted and the correct fix is one edit
@@ -1476,7 +1476,7 @@ Enter/Space handler, applied **only when an `onClick` is present** so
 non-interactive instances stay plain. That makes the tile keyboard-operable and
 addressable in the same change. Prefer `aria-label={label}` over letting the
 name fall back to the tile's text content, which would otherwise read out every
-number on it. (2026-07-31, DrillLogify Dashboard.)
+number on it. (2026-07-31.)
 
 ---
 
@@ -1492,7 +1492,7 @@ replacement is a control **every data row carries and no other row does**,
 almost always the expand toggle:
 `getByRole('row').filter({ has: getByRole('button', { name: 'Toggle row details' }) })`.
 Address one specific row by filtering that set again on a unique cell value you
-injected. (2026-07-31, DrillLogify Sync Hub.)
+injected. (2026-07-31.)
 
 **A new "hide the boring ones" default is a breaking change to every case that relied on a boring one being visible.**
 Folding low-value rows away behind a `Show N …` toggle is a normal UI
@@ -1503,8 +1503,7 @@ what it tests. Two fixes, both needed: **seed real work** in every case that
 expects to see a row, and give the fold **its own case** (hidden by default,
 revealed by the toggle, label flips). Drive that case from an **injected** row
 rather than a provoked one — whether a real action happens to be a no-op depends
-on harness residue, and the fold's behaviour should not. (2026-07-31,
-DrillLogify Sync Hub.)
+on harness residue, and the fold's behaviour should not. (2026-07-31.)
 
 **An inverted premise needs the old control's ABSENCE asserted.**
 When a page moves from manual refresh to event-driven re-query, the case that
@@ -1580,13 +1579,13 @@ never resolves — not an infinite loop. Check:
 #### JSON array/object columns vs FK child tables
 
 **A multi-chip / repeating-row widget may persist to a JSON column — assert with `JSON.parse`.**
-A capabilities field (e.g. lab `methods`, CRM `certifiedValues`) may store as a
+A capabilities field (e.g. carrier `methods`, price list `listedValues`) may store as a
 `string[]` or array-of-objects in a single JSON column. Assert the server value
 with `JSON.parse(row.Col)` + `expect.arrayContaining([...])` or
 `.toMatchObject({...})` — never string equality.
 
 **An editable sub-table that looks like a separate entity may be a JSON-object column.**
-A repeating-row sub-form (rows of `element`/`value`/`unit` etc.) may persist
+A repeating-row sub-form (rows of `measure`/`value`/`unit` etc.) may persist
 the whole table to **one** canonical JSON column, not a separate table. Drive
 it: click "Add row", then fill cells addressed by `"<Field> row N"` with
 `{ exact: true }` (because `"row 1"` substring-matches `"row 10"`, `"row 11"`,
@@ -1618,8 +1617,8 @@ as "not rendered" in the runbook.
 
 **In conflict / soft-delete tests, edit a field that is NOT part of the list-row label.**
 These tests navigate to the edit form by the row's visible text. If the field
-you mutate is *in* that text (e.g. editing `depthFrom` when the row label is
-`"5.0m – 10.0m"`), the next `getByText('5.0m – 10.0m')` finds nothing after the
+you mutate is *in* that text (e.g. editing `weightFrom` when the row label is
+`"5.0kg – 10.0kg"`), the next `getByText('5.0kg – 10.0kg')` finds nothing after the
 edit. Pick a conflict field that is not in the list-row label.
 
 ---
@@ -1723,8 +1722,8 @@ shows `aria-disabled="true"`. Triage: **app bug** — fix the guard to a
 truthiness / `!= null` check.
 
 **A list-row `onClick` may navigate to an action, not a detail view.**
-On some list pages the row body performs a specific action (e.g. "Create Actual
-from Planned"), while Edit/Delete live on a per-row action menu. Drive
+On some list pages the row body performs a specific action (e.g. "Create Shipment
+from Booking"), while Edit/Delete live on a per-row action menu. Drive
 Edit/Delete via the menu; use `getByRole('row', { name })` for assertions only.
 
 **A composite list-card primary text → use `filter({ hasText })`, not exact text.**
@@ -1757,8 +1756,8 @@ See §3e (Per-field validation) — the recipe is `assert toBeDisabled() while
 invalid → blur() to surface helperText → assert toBeEnabled() once valid`.
 
 **An engine-produced area: generate data through the real UI action, don't seed the end-state.**
-Some areas' rows are produced by a background engine (e.g. "Run QC Check"
-produces QC results). A write guard may require the engine's lineage (a hash
+Some areas' rows are produced by a background engine (e.g. "Run Audit"
+produces audit results). A write guard may require the engine's lineage (a hash
 matching the real engine run). You can't shortcut by seeding the end-state
 directly — drive the real generating action. A dev seed that fills the
 end-state directly is fine for UI-render-only cases but may carry dangling FK
@@ -1898,7 +1897,7 @@ data. If an UPDATE is unavoidable, assert the target row exists first.
 
 #### A case-sensitive text assertion is invisible to every parity gate
 
-**2026-08-04, DrillLogify, Developer Console.** A repo can have a gate checking
+**2026-08-04.** A repo can have a gate checking
 spec-targeted **button names** against the app, another checking **case IDs** both
 ways, and still ship two dead cases. A dialog title asserted with `toContainText`
 is neither a button nor an ID, and `toContainText` normalises **whitespace only,
@@ -1920,7 +1919,7 @@ casing gate had *forced*. Neither gate could see it, and the file read as clean.
 
 #### A negative text assertion cannot see casing without an exactness flag
 
-**2026-08-04, DrillLogify.** `expect(getByText('Included in ENTERPRISE')).toHaveCount(0)`
+**2026-08-04.** `expect(getByText('Included in ENTERPRISE')).toHaveCount(0)`
 resolved to **10** elements against an app rendering `Included in Enterprise`.
 Playwright's `getByText` is **case-insensitive substring** by default, so the
 assertion matched the exact string it existed to rule out. The app was correct
@@ -1941,7 +1940,7 @@ regression would let it through silently.
 
 #### When a page has several handlers of the same shape, diff them first
 
-**2026-08-04, DrillLogify.** One page had three migration handlers. One branched
+**2026-08-04.** One page had three migration handlers. One branched
 on the response's failure count and reported failures through the error alert;
 the other two always called the success setter, so a run with failures rendered
 a **green** alert with "1 failed" inside the reassuring sentence. An operator
@@ -1954,7 +1953,7 @@ outcome-reporting bug, a class no type, lint or coverage gate can see.
 
 #### A warning in a PASSING test's stderr is a finding
 
-**2026-08-04, DrillLogify.** A green unit run carried a component-library warning
+**2026-08-04.** A green unit run carried a component-library warning
 ("you are providing a disabled button child to the Tooltip component") in one
 test's `stderr`. That is a real defect (a disabled element fires no events, so
 the tooltip can never open) and it sat in a **shared** component used by two
@@ -1969,7 +1968,7 @@ visit to that tab logged it.
 
 #### Mock the API to reach the states one seed cannot produce
 
-**2026-08-04, DrillLogify.** A platform-admin area's seed held one tenant, one
+**2026-08-04.** A platform-admin area's seed held one tenant, one
 user, a healthy database and a licence valid for months. That made the
 expired-licence chip, the offline-database recovery action, the over-five-item
 summary, the seat-limit warning and all three API-failure messages
@@ -1991,7 +1990,7 @@ glob to one endpoint.
 
 #### Measure a visual defect before reporting it, and after fixing it
 
-**2026-08-04, DrillLogify.** Fourteen defects were found by driving two pages in a
+**2026-08-04.** Fourteen defects were found by driving two pages in a
 real browser. **Six needed a measurement rather than a reading:** two chips whose
 computed colours were byte-identical while meaning different things, three
 `aria-labelledby` references pointing at ids no element carried, a dialog whose
@@ -2012,7 +2011,7 @@ child; the accessible name via `aria-label`, or the label's text with
 
 #### A runbook STEP is a claim about the spec, and the parity gate cannot see it
 
-**2026-08-05, DrillLogify.** A seven-case runbook was audited against its own
+**2026-08-05.** A seven-case runbook was audited against its own
 spec. Three of its steps were false:
 
 - a step promising the table's **six** column headers, where the spec asserted one;
@@ -2036,7 +2035,7 @@ assertions are thinner than advertised.
 
 #### A deferral phrased as impossibility outlives the thing that made it true
 
-**2026-08-05, DrillLogify.** A runbook deferred role-gating coverage with a
+**2026-08-05.** A runbook deferred role-gating coverage with a
 structural reason: *"the harness logs in with all roles, so it cannot reproduce a
 role redirect."* True when written. By the time it was inherited, the harness
 login helper had taken a persona argument for months, and a **sibling spec in the
@@ -2056,7 +2055,7 @@ because it was phrased as impossibility rather than as a cost.
 
 #### A headline number computed from the fetch window, and the control that gives it away
 
-**2026-08-05, DrillLogify, Sync Hub.** The page's summary line read **"25 syncs · all successful"**
+**2026-08-05.** The page's summary line read **"25 syncs · all successful"**
 over a log holding **53 syncs of which 5 had failed**. Neither calculation was wrong; the *input
 set* was the table's 50-row fetch window rather than the data. The one question people open that
 page for was answered confidently and incorrectly, and every gate in the repo was green.
@@ -2075,7 +2074,7 @@ page for was answered confidently and incorrectly, and every gate in the repo wa
 
 #### Summarising a multi-part operation by its last part
 
-**2026-08-05, DrillLogify, Sync Hub.** A "records up / records down" figure read the newest
+**2026-08-05.** A "records up / records down" figure read the newest
 completed *pass*. The sync engine is pull-first, so the last pass of a healthy cycle is the upload,
 which downloads nothing by definition: the down count was **structurally zero** after every
 successful sync, printed directly above a table row saying otherwise.
@@ -2086,7 +2085,7 @@ presents as being about a whole unit of work.
 
 #### A conditional block keyed on the data you have, not on the reader's question
 
-**2026-08-05, DrillLogify, Sync Hub.** The "why did records fail" panel was gated on the presence of
+**2026-08-05.** The "why did records fail" panel was gated on the presence of
 an error message. Every partly-failed run recorded before the app started storing reasons has a null
 one, so expanding a red "Failed 2" rendered **nothing at all**, which reads as a broken page rather
 than as missing data.
@@ -2098,7 +2097,7 @@ than as missing data.
 
 #### A repeated element identical on every row encodes nothing
 
-**2026-08-05, DrillLogify, Sync Hub.** Each expanded run rendered 46 chips naming every entity type
+**2026-08-05.** Each expanded run rendered 46 chips naming every entity type
 the sync had examined. That list is a constant, so it was the same 46 names on every run, occupying
 roughly 40% of the panel and distinguishing nothing.
 
@@ -2109,7 +2108,7 @@ its source changed to a fixed set.
 
 #### A hand-written sum beside a hand-written map will drift, invisibly
 
-**2026-08-05, DrillLogify.** A counts function counted 45 entities, gave each a display label in a
+**2026-08-05.** A counts function counted 45 entities, gave each a display label in a
 map, and then totalled them with a hand-written addition expression that omitted two of them. Both
 omitted entities were genuine, uploadable data. A device whose only pending work was one of them
 showed a **zero badge**, made its status page print "everything has been uploaded", and left the
@@ -2123,7 +2122,7 @@ showed a **zero badge**, made its status page print "everything has been uploade
 
 #### A tooltip used as a gloss REPLACES the label unless you tell it to describe
 
-**2026-08-05, DrillLogify, Sync Hub.** A component-library tooltip with a string title puts that
+**2026-08-05.** A component-library tooltip with a string title puts that
 string on its child as `aria-label` unless a "describe" flag is set. `aria-label` is a **name**, not
 a description, so the glossed thing stops saying what it is: a table column announced *"Records sent
 from this device to the server."* and never said "Uploaded". Because a `columnheader` derives its
@@ -2146,7 +2145,7 @@ name from its contents, the whole cell's name went with it.
 
 #### Before reporting a missing convention, read the nearest page of the same shape
 
-**2026-08-05, DrillLogify, Sync Hub.** "This page has no breadcrumbs and no way back" looked like a
+**2026-08-05.** "This page has no breadcrumbs and no way back" looked like a
 clear miss against the 43 pages that carry a trail. It was wrong: the sibling in the same nav group
 has neither either, and the convention document is explicit that a trail is only for a page that
 **sits under** something. Both are top-level destinations.
@@ -2156,10 +2155,10 @@ one costs the reviewer's trust in every other finding in the same list.
 
 #### A number and its trend indicator can come from different sources and still look right
 
-**2026-08-05, DrillLogify, Dashboard.** A KPI tile's value was metres **logged** in the last 7 days.
-The ↑/↓ percentage in its top-right corner was the week-on-week change in metres **drilled**, from a
+**2026-08-05.** A KPI tile's value was kilograms **logged** in the last 7 days.
+The ↑/↓ percentage in its top-right corner was the week-on-week change in kilograms **shipped**, from a
 different aggregate over a different table. Nothing threw, both numbers were individually correct,
-and the pairing was entirely plausible: logging and drilling move together most weeks.
+and the pairing was entirely plausible: logging and shipping move together most weeks.
 
 The case covering that tile asserted its **value**. That is the shape of the miss.
 
@@ -2175,23 +2174,23 @@ The case covering that tile asserted its **value**. That is the shape of the mis
   used `toContainText('1')`, which the tile's own value satisfied, so the broken version passed. What
   catches it is `not.toContainText('%')`.
 - **The tell is a value and its adornment described by different nouns** anywhere in the source: a
-  field called `metresTrendPct` feeding a tile labelled "logged". Grep the render for every state
+  field called `kilogramsTrendPct` feeding a tile labelled "logged". Grep the render for every state
   field it reads and check they are all about the same thing.
 
 #### An accessible name has spaces the `textContent` does not, and composing a name re-opens collisions an exact match had closed
 
-**2026-08-05, DrillLogify, Dashboard.** Two `role=button` elements on one page carried the same
+**2026-08-05.** Two `role=button` elements on one page carried the same
 visible label: a KPI tile and a summary chip. The chip renders its label and its count as two
 sibling spans, so:
 
-- its **`textContent`** is `Drill Holes1` — no space, because there is no whitespace between the
+- its **`textContent`** is `Parcels1`: no space, because there is no whitespace between the
   spans in the DOM;
-- its **accessible name** is `Drill Holes 1` — with a space, because the name computation inserts
+- its **accessible name** is `Parcels 1`: with a space, because the name computation inserts
   one when it joins the contributions of two elements.
 
-The tile's locator had been `{ name: 'Drill Holes', exact: true }`, which excluded the chip **purely
+The tile's locator had been `{ name: 'Parcels', exact: true }`, which excluded the chip **purely
 because of that space**. Then the tile's name was composed to carry its numbers (a good a11y fix),
-`exact` stopped being possible, and the obvious replacement `/^Drill Holes/` matched **both**. Strict
+`exact` stopped being possible, and the obvious replacement `/^Parcels/` matched **both**. Strict
 mode caught it on the first run, but the reason is not obvious from either element.
 
 - **A name-based regex and a text-based regex disagree about whitespace on the same element.** If a
@@ -2207,9 +2206,9 @@ mode caught it on the first run, but the reason is not obvious from either eleme
 
 #### A deferral that reads as "not covered yet" can be masking a state the app cannot reach
 
-**2026-08-05, DrillLogify, Dashboard.** A runbook listed a four-step onboarding stepper advancing
+**2026-08-05.** A runbook listed a four-step onboarding stepper advancing
 through its steps as out of scope, with a plausible cost as the reason: *"reaching step 4 means
-creating a project, a hole, a log and a workspace inside one case."* The real reason it was uncovered
+creating a project, a parcel, a log and a workspace inside one case."* The real reason it was uncovered
 is that the card was gated on the **exact condition that pinned the stepper to its first step**, so
 steps 2 to 4 were unreachable code and the card vanished the moment step 1 was completed. The
 onboarding guide abandoned every new customer after one step, and had done for as long as it had
@@ -2229,7 +2228,7 @@ somebody had already accepted.
 
 #### A runbook's own reference tables can contradict the file they are in
 
-**2026-08-05, DrillLogify, Sync Hub.** The Testability-gaps table named the wrong ARIA role for a nav
+**2026-08-05.** The Testability-gaps table named the wrong ARIA role for a nav
 entry and recommended a positive control that the **same file's Self-improving log** records as
 having failed for being permission-gated. The spec was right on both counts. Every parity gate was
 clean, because ID-parity reads case ids and locator-parity reads button names, and **neither reads a
@@ -2243,7 +2242,7 @@ signal that one of them is rotten.
 
 #### A `placeholder` can name a control the developer thought they named
 
-**2026-08-05, DrillLogify.** A search field carried `aria-label="Search users"` as
+**2026-08-05.** A search field carried `aria-label="Search users"` as
 a top-level prop on the component library's text field. That lands on the wrapper
 element; the `<input>` itself was left with **no** accessible name, so the field
 was nameless to a screen reader.
@@ -2271,7 +2270,7 @@ that copy is reworded, and the accessibility defect was never covered at all.
 
 #### A case that invents its input tests the app against a server that does not exist
 
-**2026-08-06, DrillLogify Web.** An access gate branches on whatever the login endpoint answers, and every case forced its branch by fulfilling that endpoint with a hand-written payload. Three of those payloads were plausible and none of them was real:
+**2026-08-06.** An access gate branches on whatever the login endpoint answers, and every case forced its branch by fulfilling that endpoint with a hand-written payload. Three of those payloads were plausible and none of them was real:
 
 - One case sent the message `"License expired"`. The API has only ever sent `"Organization license has expired."`
 - Another sent a seat-limit message containing a number. The API's carries none.
@@ -2285,7 +2284,7 @@ The suite was fully green throughout. It was measuring the app against a fiction
 
 #### A cross-file deferral is not coverage until you open the other file
 
-**2026-08-06, DrillLogify Web.** An area's scope section recorded one branch as out of scope because "it belongs with the offline behaviour in `user-settings.md`". That runbook covers the offline **setting** thoroughly and does not cover the branch at all. The pointer had read as reassurance for months, and the branch turned out to hold a real defect: a session with a partial offline token reaching the app entirely unvalidated.
+**2026-08-06.** An area's scope section recorded one branch as out of scope because "it belongs with the offline behaviour in `user-settings.md`". That runbook covers the offline **setting** thoroughly and does not cover the branch at all. The pointer had read as reassurance for months, and the branch turned out to hold a real defect: a session with a partial offline token reaching the app entirely unvalidated.
 
 A deferral is the one kind of absence that looks *more* rigorous than it is. It names a destination, so the reader stops.
 
@@ -2294,7 +2293,7 @@ A deferral is the one kind of absence that looks *more* rigorous than it is. It 
 
 #### "This case doubles as the default branch" is a claim, and it is usually wrong
 
-**2026-08-06, DrillLogify Web.** A case exercised a classifier's `deactivated` branch, and its note said that since anything unrecognised also falls through to the same screen, the case "doubles as the default branch". It does not: its input matches an **explicit** branch and never reaches the default. The default was exactly where two live wrong-screen defects were sitting.
+**2026-08-06.** A case exercised a classifier's `deactivated` branch, and its note said that since anything unrecognised also falls through to the same screen, the case "doubles as the default branch". It does not: its input matches an **explicit** branch and never reaches the default. The default was exactly where two live wrong-screen defects were sitting.
 
 The note is the tell. A case that genuinely covers two branches takes two inputs.
 
@@ -2303,7 +2302,7 @@ The note is the tell. A case that genuinely covers two branches takes two inputs
 
 #### A fully green suite is evidence about the suite
 
-**2026-08-06, DrillLogify Web.** An area's ten cases passed 10/10, and a review of the same area that afternoon found five live defects: two refusals routed to a screen contradicting their own message, an error blaming the user's internet for a server-side fault, an unvalidated session reaching the app, and no `h1` at all on a screen that replaces the entire app. Every one sat in a branch no case owned. The run record had read "all pass" for a week.
+**2026-08-06.** An area's ten cases passed 10/10, and a review of the same area that afternoon found five live defects: two refusals routed to a screen contradicting their own message, an error blaming the user's internet for a server-side fault, an unvalidated session reaching the app, and no `h1` at all on a screen that replaces the entire app. Every one sat in a branch no case owned. The run record had read "all pass" for a week.
 
 This is the failure Phase 4's reconciliation gate exists to prevent, and the runbook had **no coverage map** — the one section that would have made the uncovered branches countable rather than invisible.
 
@@ -2313,7 +2312,7 @@ This is the failure Phase 4's reconciliation gate exists to prevent, and the run
 
 #### A table-driven case that reuses one screen needs an assertion on something that changes every row
 
-**2026-08-06, DrillLogify Web.** A new case walked a server's eight refusal payloads through a single blocked screen, advancing with the screen's own retry button rather than reloading eight times, and asserted the resulting heading each round. Two pairs of rows map to the **same** heading, and one such pair is adjacent — so that row's assertion was satisfied by the previous row's screen still being on display. It would have passed whether or not the request was ever made.
+**2026-08-06.** A new case walked a server's eight refusal payloads through a single blocked screen, advancing with the screen's own retry button rather than reloading eight times, and asserted the resulting heading each round. Two pairs of rows map to the **same** heading, and one such pair is adjacent, so that row's assertion was satisfied by the previous row's screen still being on display. It would have passed whether or not the request was ever made.
 
 The shape is worth naming because it is invisible in a green run and it is *caused* by the optimisation: reloading per row would have made each round independent, and reusing the page is what made the previous state a valid answer.
 
@@ -2325,7 +2324,7 @@ The shape is worth naming because it is invisible in a green run and it is *caus
 
 #### "This is not rendered" is the one assertion an accessibility-tree query cannot make
 
-**2026-08-06, DrillLogify Web.** A page that rendered one card per record fell over on a real device carrying 1,304 of them, so the tables were collapsed into accordions to stop rendering what nobody had opened. The fix looked done and was not: the component library keeps a collapsed panel's children **mounted** and merely hides them, so 150 cards stayed in the DOM while every section read as closed. The unit assertion written to prove otherwise — "no radio is present" — **passed**, because both Testing Library and Playwright deliberately skip `visibility: hidden` content.
+**2026-08-06.** A page that rendered one card per record fell over on a real device carrying 1,304 of them, so the tables were collapsed into accordions to stop rendering what nobody had opened. The fix looked done and was not: the component library keeps a collapsed panel's children **mounted** and merely hides them, so 150 cards stayed in the DOM while every section read as closed. The unit assertion written to prove otherwise ("no radio is present") **passed**, because both Testing Library and Playwright deliberately skip `visibility: hidden` content.
 
 That is the trap: the assertion was satisfied by the very mechanism that was hiding the problem, so the guard and the bug agreed with each other.
 
@@ -2337,7 +2336,7 @@ That is the trap: the assertion was satisfied by the very mechanism that was hid
 
 #### A performance shape needs one case at the volume the worst real device carries
 
-**2026-08-06, DrillLogify Web.** Every case in an area's suite seeded **two** rows. On a real device the same page produced 1,306 tables, 3,040 radios, a 324,000px scroll region and a renderer that locked for over 30 seconds when scrolled. The suite could not have noticed: nothing it did was ever big.
+**2026-08-06.** Every case in an area's suite seeded **two** rows. On a real device the same page produced 1,306 tables, 3,040 radios, a 324,000px scroll region and a renderer that locked for over 30 seconds when scrolled. The suite could not have noticed: nothing it did was ever big.
 
 - **If a page renders one row, card or table per record, one case seeds the volume.** Ask what the worst real database holds, then seed that order of magnitude.
 - **Assert a countable consequence, not a duration.** Nodes rendered, cap respected, a "show more" control present. Timings are flaky and tell you nothing about why.
@@ -2347,7 +2346,7 @@ That is the trap: the assertion was satisfied by the very mechanism that was hid
 
 #### A Testability-gaps row is a dated measurement, not a standing fact
 
-**2026-08-06, DrillLogify Web.** A runbook listed a role-based redirect as out of scope because "the harness logs in as one all-roles persona and structurally cannot reproduce a role-limited session". True when written. By the time it was read, the harness took a role argument, the repo's own runbook index recorded that deferral as **resolved**, and two other areas already ran their gate cases. The stale claim sat in an out-of-scope list, where prose reads as authority rather than as a note.
+**2026-08-06.** A runbook listed a role-based redirect as out of scope because "the harness logs in as one all-roles persona and structurally cannot reproduce a role-limited session". True when written. By the time it was read, the harness took a role argument, the repo's own runbook index recorded that deferral as **resolved**, and two other areas already ran their gate cases. The stale claim sat in an out-of-scope list, where prose reads as authority rather than as a note.
 
 - **Re-check every gap claim on each visit.** Most cost one grep against the harness or the fixtures.
 - **When a deferral is resolved centrally, grep the runbooks for its wording** and strike it there too. Otherwise the index and the runbooks disagree, and the reader believes whichever they opened.
@@ -2357,7 +2356,7 @@ That is the trap: the assertion was satisfied by the very mechanism that was hid
 
 #### A locator name that substring-matches a longer sibling inflates counts in silence
 
-**2026-08-06, DrillLogify Web.** Adding a bulk `Resolve all 3 groups` button broke three unrelated cases that counted `getByRole('button', { name: 'Resolve' })`: default name matching is substring, so 3 became 4. Nothing in the failure pointed at the new control, and a fourth case that *clicked* the same locator kept passing, because the first match was still the right element.
+**2026-08-06.** Adding a bulk `Resolve all 3 groups` button broke three unrelated cases that counted `getByRole('button', { name: 'Resolve' })`: default name matching is substring, so 3 became 4. Nothing in the failure pointed at the new control, and a fourth case that *clicked* the same locator kept passing, because the first match was still the right element.
 
 - **When you add a bulk twin of an existing action, add `exact: true` to every count of the singular** in that area, in the same change.
 - **A count drifts silently where a click does not.** Expect the suite to fail in one place and lie in another.
@@ -2367,7 +2366,7 @@ That is the trap: the assertion was satisfied by the very mechanism that was hid
 
 #### A case that never ran cannot vouch for its own fixtures
 
-**2026-08-06, DrillLogify Web.** A seed helper minted primary keys like `AREA-1234-A`. The API rejects anything but a uuid with a 400. Nobody knew, because the runbook's "sync proof" was a manual step plus a citation to a test in another tier, and no automated case had ever uploaded those rows. The invalid fixture had been sitting in the helper for two months looking fine.
+**2026-08-06.** A seed helper minted primary keys like `AREA-1234-A`. The API rejects anything but a uuid with a 400. Nobody knew, because the runbook's "sync proof" was a manual step plus a citation to a test in another tier, and no automated case had ever uploaded those rows. The invalid fixture had been sitting in the helper for two months looking fine.
 
 - **A fixture is only validated by the layer that consumes it.** Local-only cases will happily accept data the server would refuse.
 - **If a runbook claims a round trip, one case must actually make it** — a citation to another tier documents the chain, it does not exercise this area's fixtures through it.
@@ -2377,7 +2376,7 @@ That is the trap: the assertion was satisfied by the very mechanism that was hid
 
 #### A figure the page states about what an action will do deserves a case that recomputes it
 
-**2026-08-06, DrillLogify Web.** A summary tile read "Rows Affected 3040" for an action that would have deleted 1,730: one row per group is kept, so the figure overstated the damage by exactly the number of groups. No case asserted any tile, so the wrong number was as green as the right one would have been.
+**2026-08-06.** A summary tile read "Rows Affected 3040" for an action that would have deleted 1,730: one row per group is kept, so the figure overstated the damage by exactly the number of groups. No case asserted any tile, so the wrong number was as green as the right one would have been.
 
 - **Recompute the figure from the seed, in the case**, and pick a seed where the wrong arithmetic gives a different answer (here, groups of three, so "rows" and "rows minus groups" cannot coincide).
 - Any number a destructive control states about its own consequence is worth this: counts of what will be deleted, moved, overwritten or uploaded.
@@ -2386,7 +2385,7 @@ That is the trap: the assertion was satisfied by the very mechanism that was hid
 
 #### Exercise the primary control with the KEYBOARD, once, per area
 
-**2026-08-06, DrillLogify Web.** The only way into an import page was a drop zone rendered as a
+**2026-08-06.** The only way into an import page was a drop zone rendered as a
 bare `<div>`: no `role`, no `tabindex`, no accessible name, and the real `<input type="file">` sat
 at `display: none`. So the first step of the sole path through the page **could not be done without
 a mouse**, and had never been possible. A 37-case suite passed 37/37 over it.
@@ -2405,7 +2404,7 @@ a mouse**, and had never been possible. A 37-case suite passed 37/37 over it.
 
 #### An affordance named in the copy is a claim, and claims in copy need a case
 
-**2026-08-06, DrillLogify Web.** An upload area read *"Click to select a file or drag and drop"*.
+**2026-08-06.** An upload area read *"Click to select a file or drag and drop"*.
 There was no `onDrop`, no `onDragOver` and no `dataTransfer` anywhere in the page, and there never
 had been. Months of green runs never noticed, because no case ever tried to drop anything.
 
@@ -2420,9 +2419,9 @@ had been. Months of green runs never noticed, because no case ever tried to drop
 
 #### A casing or copy sweep is invisible to a locator gate wherever the assertion is a REGEX
 
-**2026-08-06, DrillLogify Web.** A page-wide sentence-case sweep updated every string literal the
+**2026-08-06.** A page-wide sentence-case sweep updated every string literal the
 build gates understand. Two cases still failed, on
-`getByText(/Overlapping (Depth |Sample )?Intervals/)`: a capital `I`, no `/i` flag, and **no gate
+`getByText(/Overlapping (Weight |Item )?Bands/)`: a capital `B`, no `/i` flag, and **no gate
 reads a text regex**. One gate checks button names, another checks outcome copy, and a regex on a
 table title is neither.
 
@@ -2430,17 +2429,17 @@ table title is neither.
   literals. Escaped forms hide as well: one assertion survived a literal sweep as
   `/Failed Rows \(Required Fields \/ Invalid Codes\)/`.
 - **A permissive either-or regex is worth replacing while you are there.** That one accepted the
-  sample table *or* the depth table, so neither case could tell which one it got. Two cases, two
+  item table *or* the weight table, so neither case could tell which one it got. Two cases, two
   exact titles, and a mix-up becomes a failure instead of a pass.
 
 ---
 
 #### A fixture value quoted in runbook PROSE is only as true as the last person who checked it
 
-**2026-08-06, DrillLogify Web.** A new case seeded a sample with the physical type named in an
-existing case's `Preconditions` line. That line said `CHIPS_CONE`; the case's own spec used
-`CORE_HQ`. The shared helper creates a **diamond** hole, and a chip type on a diamond hole is
-rejected for the hole's method before any other validation runs, so the new case never reached the
+**2026-08-06.** A new case seeded an item with the packaging type named in an
+existing case's `Preconditions` line. That line said `BAG_SOFT`; the case's own spec used
+`BOX_RIGID`. The shared helper creates a **fragile** parcel, and a bag type on a fragile parcel is
+rejected for the parcel's handling method before any other validation runs, so the new case never reached the
 table it was written to test.
 
 - **Prose has no gate.** The id-parity gate matches ids and the locator gate matches button names;
@@ -2455,7 +2454,7 @@ table it was written to test.
 
 #### Contrast that comes from an ALPHA must be measured in both themes
 
-**2026-08-06, DrillLogify Web.** A decorative chevron at `opacity: 0.65` measured **3.5:1** over the
+**2026-08-06.** A decorative chevron at `opacity: 0.65` measured **3.5:1** over the
 dark surface and **2.75:1** over the light one. It was approved from a dark screenshot, where it
 looked fine.
 
@@ -2471,7 +2470,7 @@ looked fine.
 
 #### Shared singleton state: SET it, restore it, and never guard the restore with a non-waiting check
 
-**2026-08-08, Forge.Translation.** A workspace-wide "retry limit" singleton, written by one area's
+**2026-08-08.** A workspace-wide "retry limit" singleton, written by one area's
 screen and read by another's cap guard. Three defects in one feature, each of which cost a run:
 
 - **The teardown silently did nothing.** It read `if (await input.isVisible()) { restore() }`.
@@ -2499,7 +2498,7 @@ set-and-restore is the only option.
 
 #### A roll-up written after its children is a race that fixture size hides
 
-**2026-08-08, Forge.Translation.** A worker completed each document inside a loop and finalised the
+**2026-08-08.** A worker completed each document inside a loop and finalised the
 owning parent row **after** the loop. The spec polled the child to `Completed`, then read the parent
 once, and caught the window between the two writes.
 
@@ -2512,7 +2511,7 @@ once, and caught the window between the two writes.
 
 #### Interrupting a run orphans the stack, and the next run adopts the corpse
 
-**2026-08-08, Forge.Translation.** Killing the test-runner process left the orchestrator it had spawned
+**2026-08-08.** Killing the test-runner process left the orchestrator it had spawned
 alive. The next run's global setup saw the port answering, took the `reuseExistingServer` path, attached
 to a stack whose parent was gone, and when that orphan died mid-run every remaining test failed with
 `ERR_CONNECTION_REFUSED`. Fifteen "failures", all one dead process, in specs with nothing wrong.
@@ -2529,7 +2528,7 @@ to a stack whose parent was gone, and when that orphan died mid-run every remain
 
 #### A shared-state assumption is a class of defect, not an instance
 
-**2026-08-08, Forge.Translation.** Having diagnosed that one case assumed a workspace singleton's
+**2026-08-08.** Having diagnosed that one case assumed a workspace singleton's
 default instead of setting it, the fix went into that case, the suite was re-run, and a further
 six-minute run was lost to the **same flaw in a sibling case in the same file**, asserting the same
 literal.
@@ -2544,10 +2543,10 @@ literal.
 
 #### A card scoped by a global filter, with detail lines that are not
 
-**2026-08-08, DrillLogify.** A dashboard driven by one period control per page rendered a chart that
-obeyed the window over three summary figures that did not. On screen: *"No QC checks evaluated in this
-period."* directly above *Standards: 100% · Blanks: 100% · Duplicates: 100%*. A second card did the same,
-listing overdue items aged 578-582 days under *"No completed lab turnarounds in this period."*
+**2026-08-08.** A dashboard driven by one period control per page rendered a chart that
+obeyed the window over three summary figures that did not. On screen: *"No quality checks evaluated in this
+period."* directly above *Weights: 100% · Labels: 100% · Seals: 100%*. A second card did the same,
+listing overdue items aged 578-582 days under *"No completed deliveries in this period."*
 
 - **The tell is a period-scoped empty state with any figure rendered outside its conditional.** For every
   card that can say "in this period", list what else it draws and ask which window each figure used.
@@ -2563,9 +2562,9 @@ listing overdue items aged 578-582 days under *"No completed lab turnarounds in 
 
 #### An all-clear that fires on an empty set
 
-**2026-08-08, DrillLogify.** A data-completeness card branched on "no rows have gaps" and rendered
-*"All **0** finished holes carry geology, surveys, samples and photos"* in success green. Nothing had been
-checked: zero of 130 holes were in the state the card filters for.
+**2026-08-08.** A data-completeness card branched on "no rows have gaps" and rendered
+*"All **0** finished parcels carry contents, scans, items and photos"* in success green. Nothing had been
+checked: zero of 130 parcels were in the state the card filters for.
 
 - **The tell is `rows.length === 0` guarding a positive message** where the underlying population can also
   be empty. That is **three** states, not two: nothing to check, all clear, some gaps. Only the middle one
@@ -2577,7 +2576,7 @@ checked: zero of 130 holes were in the state the card filters for.
 
 #### A chart label positioned from the data's own maximum lands outside the canvas
 
-**2026-08-08, DrillLogify.** A bar chart placed each value label at `y = height − (value/max)·height − 4`.
+**2026-08-08.** A bar chart placed each value label at `y = height − (value/max)·height − 4`.
 For the tallest bar `value === max`, so `y = −4`: outside the `viewBox` and invisible. The chart could
 never render its own largest number, which is the one number anyone opened it for.
 
@@ -2585,7 +2584,7 @@ never render its own largest number, which is the one number anyone opened it fo
 - **The measurement is one line and beats looking at it:** read the label's `y` and compare it against the
   `viewBox`. In a screenshot a missing label reads as a design choice.
 - Same family for a min/max **normalisation**: two records carrying a placeholder coordinate of
-  `(100, 100)` against 128 around E 500,000 / N 7,500,000 collapsed a scatter plot into four pixels while
+  `(100, 100)` against 128 around x 80,000 / y 90,000 collapsed a scatter plot into four pixels while
   faithfully rendering all 130 points. **Frame on a Tukey fence (1.5 IQR beyond the quartiles), not on
   min/max, and not on a percentile** — a percentile frame throws the genuine edge of the data outside the
   box and marks good records as suspect, which a test written against it will happily confirm. Pin the
@@ -2800,7 +2799,7 @@ notices. Measured: a drop zone hand-listed its accepted file types while the pro
 more, hiding them behind "& more" — so somebody holding one of those three would reasonably conclude
 the product could not take it. The machine-readable half (the picker's `accept` attribute) was
 correct the whole time, which is why nothing looked wrong. The same screen claimed a fixed number of
-supported languages regardless of how many loaded, and named the vendor behind a config-switched
+supported target formats regardless of how many loaded, and named the vendor behind a config-switched
 integration seam in end-user copy.
 
 - **If the app already holds the data, render it** rather than summarising it.
@@ -2812,13 +2811,13 @@ integration seam in end-user copy.
 ### Naming a help tip after the field it explains is the natural mistake, and it breaks selectors
 
 Accessible-name matching is **substring** and case-insensitive, so a tip named
-`Help: how the source language is used` sitting beside a control named `Source language` makes
-`getByLabelText(/source language/i)` match two elements. Notable because this was already written
+`Help: how the source format is used` sitting beside a control named `Source format` makes
+`getByLabelText(/source format/i)` match two elements. Notable because this was already written
 down in the repo's own gotcha list and got re-introduced **within a day of it being read**: naming a
 tip after the thing it explains is simply the obvious move.
 
 - Write the name as **the question the panel answers**, not the caption of its neighbour:
-  "how the original language is decided", "why nothing can be stored yet", "what the countdown in
+  "how the original format is decided", "why nothing can be stored yet", "what the countdown in
   this column means".
 - After adding tips, grep the file for every sibling control's accessible name and confirm none is a
   substring of a tip's name. Watch for morphology too: "…can be started or **stop**ped" collides
@@ -2903,7 +2902,7 @@ against the real values, asserts them successfully, and proves nothing about the
 
 ### A helper many cases share is the highest-leverage thing to re-derive before a run, because one stale line reads as N unrelated failures
 
-A spec's own navigation helpers are written once and then trusted forever, and they age against the app like anything else. Measured: a geology suite's `openLogDetail` waited on a detail heading of `0m - 15m` while the page had read `Geology log: 0 – 15 m` since a commit that reshaped six detail pages to one grammar. That single line gated **six** cases, and each failure named a different case, so the run read as six separate regressions in six separate features.
+A spec's own navigation helpers are written once and then trusted forever, and they age against the app like anything else. Measured: a contents suite's `openLogDetail` waited on a detail heading of `0kg - 15kg` while the page had read `Contents log: 0 – 15 kg` since a commit that reshaped six detail pages to one grammar. That single line gated **six** cases, and each failure named a different case, so the run read as six separate regressions in six separate features.
 
 - **Before a run, diff each shared helper's assertions against the source they describe**, not against the last run's result. A helper is where a stale expectation does the most damage per line.
 - **Then check the helper's siblings.** The same commit broke the equivalent helper in **four** other area specs, none of which had been run since; each would have failed at its next run for a reason having nothing to do with the code under test, and each would have cost that reviewer the same diagnosis. Grep every spec for the shape, fix them all, and say plainly which ones you did not run.
@@ -2913,7 +2912,7 @@ A spec's own navigation helpers are written once and then trusted forever, and t
 
 Every parity gate reads IDs and string literals. **Nothing reads prose.** So a `Note:` explaining how the app behaves is the one claim in a runbook that can be wrong for years while every check stays green, and it is read as authoritative precisely because it sounds considered.
 
-Measured in one pass: a note asserted that a coverage warning covers gaps *between* records only and that "the unlogged tail beyond the last record does not trigger it", when the gap computation had always measured head, internal **and** tail, so the alert was plural in the commonest case. A second note listed seven fields as hidden by record type that the form rendered on every type. A case written *from* the first note failed on the app's actual wording, which is the only reason either was found.
+Measured in one pass: a note asserted that a coverage warning covers gaps *between* records only and that "the unrecorded tail beyond the last record does not trigger it", when the gap computation had always measured head, internal **and** tail, so the alert was plural in the commonest case. A second note listed seven fields as hidden by record type that the form rendered on every type. A case written *from* the first note failed on the app's actual wording, which is the only reason either was found.
 
 - **Re-derive every `Note:` from source on each pass**, and treat one that explains a *negative* ("X does not trigger Y") as the least trustworthy of all: nobody writes a case for an absence, so nothing ever contradicts it.
 - **Where a note and the spec disagree, the spec is the half that has been executed** — but that cuts both ways, because a note nothing executes can be wrong in a direction the spec never looks.
@@ -2935,7 +2934,7 @@ Three unit files failed the moment a component started calling one more member o
 
 ### The plural is a branch, and a message that counts things has at least two
 
-A case asserted "Missing interval detected" against an app that said "Missing interval**s** detected", because the fixture the case chose produced two ranges rather than one. The singular and plural forms of a counted message are separate branches, and picking a fixture without working out how many the app will count is how a case ends up asserting a form the app cannot produce for that input.
+A case asserted "Missing weight band detected" against an app that said "Missing weight band**s** detected", because the fixture the case chose produced two ranges rather than one. The singular and plural forms of a counted message are separate branches, and picking a fixture without working out how many the app will count is how a case ends up asserting a form the app cannot produce for that input.
 
 - **Work out the count the fixture produces before writing the assertion**, and cover both forms, in the same case or in two.
 - **The same trap applies to any message assembled from a count**: a row cap that says how many it withholds, a bulk action that says how many it will affect.
@@ -2949,7 +2948,7 @@ Measured: the offline command forced four settings onto the app and read the run
 - **Pin the mode in both directions, from one table keyed by mode**, so a mode cannot be added without an environment. `SEAM_ENV[mode]` at the spawn site is a structurally different thing from `mode === offline ? OFFLINE_ENV : {}`, which is where the missing half hid in plain sight.
 - **Then stop trusting the mode check.** Once the harness forces the mode, asking the app "which mode are you in" returns the harness's own input, so it proves nothing about whether the real dependency is reachable or the credentials are valid. Assert something **only the real thing could have produced**: a health-probe result, a response shape the fake cannot emit, a server-assigned id. Here the services panel already carried a live probe state beside the provider name, so the fix was one extra field on an assertion that was already being made.
 - **Keep the secrets where the app already loads them from** (user secrets, keychain, a vault), never in the config file the harness overrides. That is what lets the everyday fake pin and the real-provider run coexist without a developer editing a file before and after every run, and it is why the secret being *absent* from that file is a feature rather than an omission.
-- **Watch for the second dependency the switch drags in.** Turning the real translator on also moved the run off the local storage emulator onto a real account, because the cloud service fetches over the internet and cannot see localhost. A mode switch is rarely one seam wide; find the others before the boot fails on a missing connection string.
+- **Watch for the second dependency the switch drags in.** Turning the real converter on also moved the run off the local storage emulator onto a real account, because the cloud service fetches over the internet and cannot see localhost. A mode switch is rarely one seam wide; find the others before the boot fails on a missing connection string.
 
 ### A prop that reaches nothing looks exactly like a prop that works
 
@@ -2983,7 +2982,7 @@ Measured: a sweep that removed the comma from "e.g.," across an app changed a fo
 
 ### Building a message from a field's label can produce worse English, and it is still right
 
-The rule that a validation message must take the field's own label (so the message and the blocked-save summary cannot name one field two ways) collides with a badly-chosen label. Measured: a primary key labelled `Sample` in the canonical contract turned "Sample ID is required" into **"Sample is required"**. The new wording is worse to read and consistent with everything around it; the old wording was better to read and was one of two names for one field a few centimetres apart.
+The rule that a validation message must take the field's own label (so the message and the blocked-save summary cannot name one field two ways) collides with a badly-chosen label. Measured: a primary key labelled `Item` in the canonical contract turned "Item ID is required" into **"Item is required"**. The new wording is worse to read and consistent with everything around it; the old wording was better to read and was one of two names for one field a few centimetres apart.
 
 - **Take the label anyway, and raise the label.** Two names for one field is the defect; one awkward name is a wording bug in a single place, and that place is the source everything else derives from.
 - **Where the label comes from a shared contract, the fix is an issue against the contract**, filed with the exact line and a suggested replacement, and the runbook records the awkward string as expected in the meantime so the next reader does not "fix" it locally.
@@ -2995,7 +2994,7 @@ The rule that a validation message must take the field's own label (so the messa
 
 Measured: a case asserted the URL after clicking a sibling row, then filled a field, then clicked another row expecting the unsaved-changes guard. The form nulls its baseline snapshot on the record change and re-captures it once loading clears, so the fill **landed inside the baseline**: the form read clean, the second click navigated with no guard, and the failure surfaced three steps later as "the dialog never appeared". The case had passed twice; a timing change elsewhere in the same file exposed it.
 
-- **Wait for a value that proves WHICH record is loaded**, not for the URL. Give the two records different values in the field you check (`0–1 m` and `1–2 m`), so the wait can distinguish them.
+- **Wait for a value that proves WHICH record is loaded**, not for the URL. Give the two records different values in the field you check (`0–1 kg` and `1–2 kg`), so the wait can distinguish them.
 - **The failure blames the wrong step.** It reports the missing dialog, three actions after the one that was actually too early. When a guard, a toast or a dialog "never appears", check what state the action before it was really in.
 - Generalises past dirty-tracking: any baseline, snapshot or `useEffect`-captured initial value has a window between the route change and its capture, and an automated fill is fast enough to land in it where a human's typing is not.
 
@@ -3005,13 +3004,13 @@ The skill already says not to force a case's input with a payload you invented. 
 
 | I asserted | The source said | How I got it wrong |
 | --- | --- | --- |
-| `Nothing was saved. Depth From needs attention.` | a plural sentence for two invalid fields | wrote one sentence for a helper that has two |
-| `Nothing was saved. Sample needs attention.` | the plural again, three fields, naming the first | same helper, same assumption |
+| `Nothing was saved. Weight From needs attention.` | a plural sentence for two invalid fields | wrote one sentence for a helper that has two |
+| `Nothing was saved. Item needs attention.` | the plural again, three fields, naming the first | same helper, same assumption |
 | `Very Poor` | `Very poor` | carried Title Case over from the label it replaced |
-| `getByText('Depth From', { exact: true })` | the label's text is `Depth From *` | forgot the required marker is a sibling span INSIDE the label |
+| `getByText('Weight From', { exact: true })` | the label's text is `Weight From *` | forgot the required marker is a sibling span INSIDE the label |
 
 - **Open the source and copy the literal.** For a message helper, read the function: `useBlockedSubmit` writes a singular form and a plural one, and a case hitting the plural while asserting the singular fails on copy that is perfectly correct. For a label, read the registry. For a composed name, read the component.
-- ⚠️ **Sentence case is the trap in a rename.** When a label loses a suffix it often gains house casing at the same time: `Good (75-90%)` became `Good`, and `Very Poor (0-25%)` became `Very poor`. Assuming the prefix survives unchanged is right four times in five, which is exactly what makes the fifth expensive.
+- ⚠️ **Sentence case is the trap in a rename.** When a label loses a suffix it often gains house casing at the same time: `Good (60-80%)` became `Good`, and `Very Poor (0-20%)` became `Very poor`. Assuming the prefix survives unchanged is right four times in five, which is exactly what makes the fifth expensive.
 - ⚠️ **A required marker rendered as a sibling span makes the label's text `Name *`.** Any exact text match on the name alone finds nothing. Assert the attribute on the control, and the marker by reading the label's text; both, because a star with no attribute is decoration and an attribute with no star is invisible.
 - **The cost is asymmetric and that is the argument.** Reading the source costs seconds. Each of these cost a place in a serialised suite: the runs that surfaced them were 8.9, 11.6, 25.0 and 29.7 minutes.
 
@@ -3021,7 +3020,7 @@ A gate that keeps spec locators honest usually works by asking "does this string
 
 Measured: a case clicked `button "New photo"` at a page whose button reads `Add Photo`, and the gate passed it **twice over**. The form page has `title={... 'New photo'}`, and a repository file has `new PhotoRepositoryImpl()`, whose lower-cased text contains "new photo". The case then timed out at 150 seconds in a sweep, which is the exact cost the gate exists to prevent.
 
-- **Write down what shape each gate matches, next to the gate.** Ours matched case ids, button-name literals and outcome messages, which between them leave headings, inline validation messages and all other body copy uncovered. Those are precisely the strings a copy change breaks.
+- **Write down what shape each gate matches, next to the gate.** The project's gates matched case ids, button-name literals and outcome messages, which between them leave headings, inline validation messages and all other body copy uncovered. Those are precisely the strings a copy change breaks.
 - **A stale literal sitting a few lines from a CORRECT regex for the same string is the signature of a half-finished rename.** Two areas here had exactly that, and grepping the commit that moved the string (`git log -S`, then `--stat`) found a third area nobody had run.
 - ⚠️ **Tightening such a gate is its own change, not a rider on an area review.** Restricting the haystack to string literals and JSX text produced 56 orphans on one attempt and 344 on another, and the larger set was mostly REAL buttons whose labels the extractor could not see: an `aria-label`, a multi-line JSX child, a label built from a constant. **A gate whose numbers you cannot justify is worse than the blind spot**, because the next person seeds the noise into an allow-list and the signal goes with it. Document the hole, in the gate's own header, and stop.
 
@@ -3029,7 +3028,7 @@ Measured: a case clicked `button "New photo"` at a page whose button reads `Add 
 
 **A model narrowing a nullable column to an optional one is a claim, and the generic row mapper is where the claim goes unchecked.** `fromSqliteRow(Columns, row) as unknown as Entity` (or any `as unknown as` in a read path) satisfies the compiler whatever the runtime values are, so a coercion that was documented and never written is invisible: the type says `?: number`, the value is `null`, and every consumer written honestly against the type is wrong.
 
-Measured: an entity typed three columns `?: number` and its own docstring said the read path coerced them. It did not. Both surfaces rendering that entity's interval tested `!== undefined`, which `null` satisfies, so **three of five cards on a real record set printed `nullm - nullm`** and the detail page printed `null - null m`.
+Measured: an entity typed three columns `?: number` and its own docstring said the read path coerced them. It did not. Both surfaces rendering that entity's weight band tested `!== undefined`, which `null` satisfies, so **three of five cards on a real record set printed `nullkg - nullkg`** and the detail page printed `null - null kg`.
 
 - **Nothing in the usual net reports it.** Not a schema-conformance test, which diffs table *shapes* rather than read-path values. Not the build. Not 7,988 unit tests. Not the area's own e2e suite, which passed 14/14. **The first thing that reported it was a screenshot with the word `null` in it**, which is the argument for §11 in one sentence.
 - **Fix the mapper, not just the render site.** The mapper is the one place the value crosses from the database's vocabulary into the model's. A render-site guard leaves the next consumer to rediscover it.
@@ -3072,7 +3071,7 @@ Measured: a seeding helper ended with a page reload and returned. In an app that
 
 A measurement like *"NULL in 1,627 of 1,627 rows"* is the strongest kind of finding this process produces, and it carries an unstated premise: that the rows came from users. On a seeded environment they came from a generator, and then the figure says something entirely different. The same number supports opposite conclusions depending on which it is, and nothing on the page tells you.
 
-Measured: a form's dropdown rendered **empty** for its stored value on 1,626 of 1,626 rows, because the column held enum-style tokens (`STRIKE_SLIP`) while the app's code list declared letters (`SS`). The runbook and a helper's own docstring had recorded it for weeks as *"a data vocabulary mismatch to settle server-side"*, and the review then put it to the user as the stored values matching the canonical enum. Neither was true. The column had **no** canonical constraint at all, and the values came from a four-element local pool in the sibling API repo's dev seed generator, under a comment saying free-text columns get small local pools. So it was a test fixture disagreeing with the product, and the fix belonged in the generator, not in the app's vocabulary. Changing the app would have bent what a user is allowed to pick to fit a fixture.
+Measured: a form's dropdown rendered **empty** for its stored value on 1,626 of 1,626 rows, because the column held enum-style tokens (`NEXT_DAY`) while the app's code list declared letters (`ND`). The runbook and a helper's own docstring had recorded it for weeks as *"a data vocabulary mismatch to settle server-side"*, and the review then put it to the user as the stored values matching the canonical enum. Neither was true. The column had **no** canonical constraint at all, and the values came from a four-element local pool in the sibling API repo's dev seed generator, under a comment saying free-text columns get small local pools. So it was a test fixture disagreeing with the product, and the fix belonged in the generator, not in the app's vocabulary. Changing the app would have bent what a user is allowed to pick to fit a fixture.
 
 - **Trace the figure to its writer before naming the fix.** `grep` the distinctive value across the app, the API and the seed scripts. One grep separates "our users' data" from "our fixture".
 - ⚠️ **A column with no canonical enum still has a vocabulary: the app's own code list.** That is exactly where a generator drifts, because there is no constraint to fail against, and a reviewer reading the generator sees a plausible list of plausible values.
@@ -3103,7 +3102,7 @@ Measured: a spec's button-name casing ratchet passed on three miscased locators 
 
 An informational banner explaining what a field means is permanent furniture. Rendered through a component whose default role is `alert`, it becomes an **assertive live region**: it interrupts a screen reader on every render, and it claims urgency about a sentence nobody has to act on.
 
-Measured: MUI's `Alert` defaults to `role="alert"`, and a form's blue "here is what these two angles measure" banner announced itself assertively every single time the form drew.
+Measured: MUI's `Alert` defaults to `role="alert"`, and a form's blue "here is what these two readings measure" banner announced itself assertively every single time the form drew.
 
 - **Keep the severity for the colour and override the role** (`role="note"`).
 - **The distinction is event versus furniture.** An `Alert` reporting an outcome, a failed save, a refused sync, correctly stays an alert.
@@ -3131,7 +3130,7 @@ Measured: a detail-page heading changed; the spec's `openXDetail` helper was cor
 
 A form asking `isEnabled('someField')` of a config map that has no entry for that field is a feature that has never once run, and the code implementing it reads as evidence that it works. No type error (the key is simply absent from a `Record`), no gate, no test.
 
-Measured: a log form guarded its depth carry-forward on a registry listing only one other field, so a fresh form on a fully-logged hole opened blank while three sibling forms carried theirs. A second form had the identical dead branch.
+Measured: a log form guarded its weight carry-forward on a registry listing only one other field, so a fresh form on a fully-recorded parcel opened blank while three sibling forms carried theirs. A second form had the identical dead branch.
 
 - **When a case is about a behaviour a registry switches on, read the registry before writing the case**, or the case documents a feature that does not exist.
 - **Pin it where the registry lives.** One line asserting the key exists cannot go stale the way a form test can.
@@ -3144,9 +3143,9 @@ Measured: a log form guarded its depth carry-forward on a registry listing only 
 
 ### A rule added after the data exists locks every record that predates it
 
-**Ask what an EXISTING record does when the form opens, not only what a new one does.** Where a validator's input is *derived from stored columns* rather than typed, every row saved before the rule arrived opens in an error state, and it refuses the whole record rather than the one field: the reader came to fix a comment and is told a depth is wrong.
+**Ask what an EXISTING record does when the form opens, not only what a new one does.** Where a validator's input is *derived from stored columns* rather than typed, every row saved before the rule arrived opens in an error state, and it refuses the whole record rather than the one field: the reader came to fix a comment and is told a weight is wrong.
 
-Measured: a maximum interval length was added to a log form, and the edit form back-calculates that length from two stored depths. Every row in the tenant predated the rule, so **not one record could be corrected**, and nothing failed anywhere: the validator is right, the form is right, and the two together are a wall.
+Measured: a maximum weight band width was added to a log form, and the edit form back-calculates that width from two stored weights. Every row in the tenant predated the rule, so **not one record could be corrected**, and nothing failed anywhere: the validator is right, the form is right, and the two together are a wall.
 
 - **Write the case from the legacy record's point of view.** "Open a record whose stored value predates the rule, change something else, save it" is a case that only exists once someone asks the question; a suite built from create-then-edit fixtures can never reach it, because its own fixtures always satisfy the new rule.
 - **Grandfather on the value the record LOADED with**, not on a stored "legacy" flag, so tightening is always allowed, loosening never is, and a create is unaffected.
@@ -3203,7 +3202,7 @@ Measured: an upload feature began treating a file whose bytes were already on th
 
 **An unscoped text assertion for help copy is a case whose result depends on the database.** Help text almost always explains a label that appears in the list below it, so the same string is present twice for reasons that have nothing to do with each other, and the case passes only while the current data happens not to contain the second one.
 
-Measured: a case opened a search-labels help tip and asserted `getByText(/Filename \/ metadata/i)` unscoped. That is the tip's own copy and the badge a filename-matched result wears. It passed for weeks; then eighteen rows accumulated by earlier capture runs made one search term return filename matches, the locator resolved to eleven elements, and strict mode failed it.
+Measured: a case opened a search-labels help tip and asserted `getByText(/File name match/i)` unscoped. That is the tip's own copy and the badge a filename-matched result wears. It passed for weeks; then eighteen rows accumulated by earlier capture runs made one search term return filename matches, the locator resolved to eleven elements, and strict mode failed it.
 
 - **Scope help-text assertions to the tip's own container.** A Radix Popover exposes `role="dialog"`, so `getByRole("dialog").getByText(...)` is both precise and readable.
 - **Read the failure screenshot before suspecting the app.** It showed the tooltip open and word-perfect, which pointed at the locator in seconds; the error text named only the ambiguity.
@@ -3236,9 +3235,9 @@ Measured 2026-09-04: **four of nine failures in one run, one cause**, on a page 
 
 §8 already requires an `absent:` row to name a **case ID** or a **mechanism**. The third shape is the most persuasive and the least checkable: **an absence that says how hard the state is to set up.**
 
-Measured 2026-09-04, three in one file, all wrong: *"seeding this needs the full QC engine"* (a dev fixture was registered on `window`, and in the end four lines through the repository did it); *"that shape isn't reachable from a batch alone"* (true, and it was reachable on the sibling record by the recipe the file's own neighbouring case already used); and *"no user-facing trigger"* for a state that arrives by sync from another device. All three had been re-read and re-skipped for months, because a cost sounds like engineering judgement.
+Measured 2026-09-04, three in one file, all wrong: *"seeding this needs the full rules engine"* (a dev fixture was registered on `window`, and in the end four lines through the repository did it); *"that shape isn't reachable from a batch alone"* (true, and it was reachable on the sibling record by the recipe the file's own neighbouring case already used); and *"no user-facing trigger"* for a state that arrives by sync from another device. All three had been re-read and re-skipped for months, because a cost sounds like engineering judgement.
 
-- **The test is whether a reader can check the sentence in seconds.** "It needs the QC engine" cannot be checked. "`__seedMixedBatch` writes into its own demo dataset, so it cannot reach a batch this file made" can.
+- **The test is whether a reader can check the sentence in seconds.** "It needs the rules engine" cannot be checked. "`__seedMixedBatch` writes into its own demo dataset, so it cannot reach a batch this file made" can.
 - **Grep the runbook for "needs", "requires" and "would have to"**, and re-derive every hit on each pass. Absences rot fastest: they are written once, when the branch was inconvenient, and nothing revisits them.
 
 ### A smoke case cannot both start empty and assert the populated chrome
@@ -3259,7 +3258,7 @@ Measured 2026-09-04, three in one file, all wrong: *"seeding this needs the full
 
 ### A case that mutates shared state must restore it in a `finally`
 
-**A case that changes tenant-wide or server-side configuration and restores it *after* its assertions restores nothing when an assertion fails, and the next cases inherit the change.** Measured on a laboratories area: one case made a field required, failed on a locator, and never reached its reset. The setting persists server-side and the harness does not truncate it, so two later cases that created a record were refused by a validation rule they never mentioned, **two tests later and in a different tier**. Two of three remaining failures were collateral, and neither error named the cause.
+**A case that changes tenant-wide or server-side configuration and restores it *after* its assertions restores nothing when an assertion fails, and the next cases inherit the change.** Measured on a depots area: one case made a field required, failed on a locator, and never reached its reset. The setting persists server-side and the harness does not truncate it, so two later cases that created a record were refused by a validation rule they never mentioned, **two tests later and in a different tier**. Two of three remaining failures were collateral, and neither error named the cause.
 
 - **Put the restore in a `finally`, and put it in ONE function.** A restore copied per case is a restore that will be missing from the third call site.
 - **The tell in the log is an error naming a field, dialog or setting the failing case never touches.** Read upward for the last case that changed shared state, rather than debugging the innocent one.
@@ -3267,10 +3266,10 @@ Measured 2026-09-04, three in one file, all wrong: *"seeding this needs the full
 
 ### Never build an accessible name out of record data
 
-**A confirm dialog whose header action and confirm button share a visible word genuinely needs a distinguishing accessible name, and interpolating the record's identity into it is the wrong fix.** Measured: `` `Delete laboratory ${labName}` `` gave a laboratory called `Cancel Lab 7039885` the confirm-button name `Delete laboratory Cancel Lab 7039885`. Playwright matches accessible names by **substring** by default, so `{ name: 'Cancel' }` then resolved to two buttons and the cancel path died.
+**A confirm dialog whose header action and confirm button share a visible word genuinely needs a distinguishing accessible name, and interpolating the record's identity into it is the wrong fix.** Measured: `` `Delete depot ${depotName}` `` gave a depot called `Cancel Depot 7039885` the confirm-button name `Delete depot Cancel Depot 7039885`. Playwright matches accessible names by **substring** by default, so `{ name: 'Cancel' }` then resolved to two buttons and the cancel path died.
 
 - **Use a static, action-shaped label.** The app already had seven such call sites and all seven were static (`Confirm delete project`, `Confirm cancel dispatch`). The record's name belongs in the dialog **body**, which already carries it.
-- ⚠️ **The defect's visibility depends on the test data.** A sibling case with identical code passed because its record was called `Plain Lab`. That is this class's signature: it reads as flaky and is not, and in production it surfaces as one unluckily-named customer record.
+- ⚠️ **The defect's visibility depends on the test data.** A sibling case with identical code passed because its record was called `Plain Depot`. That is this class's signature: it reads as flaky and is not, and in production it surfaces as one unluckily-named customer record.
 - **Before inventing a label shape, grep the other call sites of the same prop.**
 
 ### A one-shot `count()` in a setup or teardown helper is a race
@@ -3302,7 +3301,7 @@ series: `TC-ORDER-S1`, `TC-LINE-S1`, etc.
 
 #### Grep the repo's own UI-CONVENTIONS document for the page's FILENAME before starting
 
-**2026-08-07, DrillLogify Web.** Three of twelve defects found on one area review were already
+**2026-08-07.** Three of twelve defects found on one area review were already
 written down, by name, in the repo's own conventions file: a text input whose `aria-label` named
 the wrapper element instead of the input, seven floating-label dialog fields **with the exact
 count**, and two hand-rolled snackbars where the app has a single toast channel. Each entry ended
@@ -3321,7 +3320,7 @@ them. Nothing gates any of it.
 
 #### A testability gap recorded as a locator workaround is often an A11Y DEFECT in disguise
 
-**2026-08-07, DrillLogify Web.** A runbook's Testability-gaps table said, truthfully, *"code-type
+**2026-08-07.** A runbook's Testability-gaps table said, truthfully, *"category
 nav: role-less list item (a div with an onClick); click it by its label text"*. What that sentence
 describes is a page on which **no keyboard user could open a single one of its thirty lists**. It
 had been written down, worked around, and re-read at every run for months, because the workaround
@@ -3340,7 +3339,7 @@ made the spec pass.
 
 #### A boolean whose registry never contains `false` is dead code, and it costs review time on every read
 
-**2026-08-07, DrillLogify Web.** A thirty-entry registry carried the same flag value on all thirty
+**2026-08-07.** A thirty-entry registry carried the same flag value on all thirty
 rows. The unreachable arm gated an info banner, a lock icon, a tooltip and an entire alternative
 data source; the reachable arm printed one word on thirty consecutive rows where it distinguished
 nothing. A dead-code gate cannot see any of it, because the markup is inline and the flag *is*
@@ -3357,7 +3356,7 @@ read.
 
 #### Ask what the DATA contains before trusting a hand-written registry of keys
 
-**2026-08-07, DrillLogify Web.** A page rendered its sections from a hand-written list of thirty
+**2026-08-07.** A page rendered its sections from a hand-written list of thirty
 keys. `SELECT DISTINCT <key column>` on the live database returned **thirty-one**: four rows sat
 under a key the list did not carry, so they had no route to any screen, could not be edited or
 deleted, and nothing told the reader they existed.
@@ -3374,7 +3373,7 @@ deleted, and nothing told the reader they existed.
 
 #### A component library can render a HEADING you did not write, and only a DOM read finds it
 
-**2026-08-07, DrillLogify Web.** MUI's `AccordionSummary` wraps its content in a heading element of
+**2026-08-07.** MUI's `AccordionSummary` wraps its content in a heading element of
 its own, so a heading level set on the typography *inside* it renders **both**: seven categories
 emitted fourteen headings, an `h3` around an `h6` with identical text. Every role-and-name query
 passes against either one, and the page looks perfect in a screenshot.
@@ -3382,7 +3381,7 @@ passes against either one, and the page looks perfect in a screenshot.
 - **Probe the outline directly**, scoped to the main landmark:
   `[...document.querySelectorAll('main h1,main h2,main h3,main h4,main h5,main h6')]
    .map(h => h.tagName + ':' + h.textContent.trim())`.
-- **Assert it as a list equality for one section**, e.g. `expect(matches).toEqual(['H3:Geology
+- **Assert it as a list equality for one section**, e.g. `expect(matches).toEqual(['H3:Contents
   Logging'])`. A presence check passes with the duplicate still there, which is how this survived.
 - The same shape appears wherever a library owns a wrapper you cannot see in the JSX: stepper
   labels, card headers, dialog titles, tab panels. Check the outline once per area.
@@ -3391,7 +3390,7 @@ passes against either one, and the page looks perfect in a screenshot.
 
 #### A message ASSEMBLED at runtime belongs in the copy gate's allow-list with a reason, never softened
 
-**2026-08-07, DrillLogify Web.** A page appends an outcome clause to whichever action just
+**2026-08-07.** A page appends an outcome clause to whichever action just
 succeeded, because six actions times three outcomes would otherwise be eighteen literals. A gate
 that asks whether the asserted phrase exists anywhere in the source correctly reported the joined
 sentence as absent, and the joined sentence is still exactly what the reader sees.
@@ -3461,8 +3460,8 @@ edit is the propagation step.
 #### Step B — Plugin git source (WHEN REACHABLE)
 
 If the plugin git source is present on this machine (e.g.
-`C:\W\repo-standards\plugins\regression-runbooks\` exists and is a git
-working tree):
+`plugins/regression-runbooks/` in a `repo-standards` checkout that is a git
+working tree), do the steps below. That repo is public, so a lesson never names or describes the project it came from, and the sidecar's `<area> (<repo-name>)` stays out of it:
 
 1. Locate the relevant plugin file — usually
    `skills/regression-runbooks/reference.md` (gotcha catalogue, §8) or
@@ -3483,7 +3482,8 @@ new area or updating skill files), scan `~/.claude/regression-runbooks/lessons.m
 for entries that have not yet been folded in:
 
 1. For each unfolded entry whose target plugin file is one you are already
-   editing, add or merge the lesson into that file now.
+   editing, add or merge the lesson into that file now, by the same rule:
+   no `<area> (<repo-name>)`, and nothing that describes the project.
 2. Mark the sidecar entry as folded: append ` ✓ folded <YYYY-MM-DD>` to the
    bullet.
 3. Record the pending bump (a `TODO: bump plugin.json` line at the top of the edited file, or an entry in the plugin's CHANGES/changelog).
@@ -3541,11 +3541,11 @@ smallest set covering the area's distinct renderings:
 
 ### Capturing them: three traps that each cost a retake
 
-**2026-08-19, DrillLogify.** Eleven images, three consecutive wrong captures, and none of the three failures was in the app. They are the same three every capture script will hit.
+**2026-08-19.** Eleven images, three consecutive wrong captures, and none of the three failures was in the app. They are the same three every capture script will hit.
 
 - **A menu is still on screen after the query for it returns zero.** MUI unmounts the `<ul role="menu">` as the exit transition *starts*, so `getByRole('menu')` goes to zero while the paper is still fading, and the shot catches a half-faded menu over the very columns it just switched on. Wait for the **Popover root** to detach, not the menu role. That element carries no role of its own, so this is the rare place a class selector is the right answer, and worth a comment saying why.
 - **A tooltip you never hovered is covering something.** A MUI `Tooltip` opens on **focus** as well as hover, and closing a `Menu` returns focus to the control that opened it, so dismissing a picker reopens that picker's own gloss. Moving the pointer away does nothing, because the pointer was never what opened it. **Blur the active element** before every shot, and treat "a tooltip appeared where no hover explains it" as this rather than as a stray hover.
-- **A `goto` to reach a state re-authenticates, and the auth endpoint is rate-limited.** Capture scripts sign in once on purpose; a later `page.goto` re-boots the app and signs in again, and an API that caps auth (20 per 60 seconds in that repo) then serves a refusal screen where the app should be. Every locator fails, and the log reads like a broken selector. Reach a URL-only state through the router instead: `history.pushState` plus a dispatched `popstate` event, which the app's router honours and which costs no request at all.
+- **A `goto` to reach a state re-authenticates, and the auth endpoint is rate-limited.** Capture scripts sign in once on purpose; a later `page.goto` re-boots the app and signs in again, and an API that caps auth (a few sign-ins a minute in that repo) then serves a refusal screen where the app should be. Every locator fails, and the log reads like a broken selector. Reach a URL-only state through the router instead: `history.pushState` plus a dispatched `popstate` event, which the app's router honours and which costs no request at all.
 
 **The general rule behind all three:** a capture is not an assertion, so nothing fails when it is wrong. Open every image before you commit it, and treat a retake as normal rather than as evidence of a defect.
 
@@ -3619,7 +3619,7 @@ because the other session's navigation looks like your own page changing underne
 you. A script launches its **own** browser process with its **own** profile every
 time, so any number run side by side. It is also the only capture method that is
 **reproducible**: the same command a week later produces the same image, which is
-exactly what a reference image is for. (2026-08-09, DrillLogify: a review was driving
+exactly what a reference image is for. (2026-08-09: a review was driving
 the shared Chrome when a second review started on another repo.)
 
 The interactive plugin still earns its place for **exploration** — dumping the
@@ -3743,7 +3743,7 @@ A case whose job is "here is the complete set of X" is the case most likely to b
 
 Where a form decides whether to save by counting the entries in one errors object, **anything written into that object refuses the save**, whatever its text says. A message that calls itself a warning, or that a code comment describes as non-blocking, is still a refusal if it goes in that channel.
 
-**Measured:** a validator wrote `"Warning: Sample interval is unusually large (>10m)"` into the errors map, beside a comment reading `// Warning for unusually large intervals (not blocking)`. A legitimate 12 m composite interval could not be saved at all; the field called the blocker a warning and the form's summary said "Nothing was saved." Three sources of truth, one of them the code's own comment, all disagreeing with the behaviour, and nothing failed: no gate reads a comment, and no case had ever entered a value over 10.
+**Measured:** a validator wrote `"Warning: Item weight band is unusually large (>10kg)"` into the errors map, beside a comment reading `// Warning for unusually large weight bands (not blocking)`. A legitimate 12 kg combined weight band could not be saved at all; the field called the blocker a warning and the form's summary said "Nothing was saved." Three sources of truth, one of them the code's own comment, all disagreeing with the behaviour, and nothing failed: no gate reads a comment, and no case had ever entered a value over 10.
 
 **What to do when discovering one.** Do not soften the copy to match the behaviour; that documents the defect. Establish which the behaviour is meant to be, then **give advice its own channel** so the two cannot be confused again: a separate value the render reads, not another key in the map that gates the save. Then write the case around the outcome (`it saves`) rather than around the message.
 
@@ -3753,21 +3753,21 @@ Where a form decides whether to save by counting the entries in one errors objec
 
 A derived indicator states a conclusion; a stored field states a value. Put them on the same card and they can disagree, while each remains individually true and individually defensible in review.
 
-**Measured:** a header band printed `SURVEY METHOD: DGPS` beside `COLLAR: Planned`, whose own gloss said the coordinates "are still the design position and will move once it is surveyed". The indicator only ever tested whether two other columns were populated, so its wording asserted a provenance the app had never checked. The record carried a survey method and no surveyed coordinates, which is an ordinary state: the method gets recorded when the surveyor is booked.
+**Measured:** a header band printed `SCAN METHOD: RFID` beside `PARCEL DETAILS: Booked`, whose own gloss said the measurements "are still the booked figures and will change once it is scanned". The indicator only ever tested whether two other columns were populated, so its wording asserted a provenance the app had never checked. The record carried a scan method and no scanned measurements, which is an ordinary state: the method gets recorded when the scan is arranged.
 
 **Why no amount of green e2e finds this.** Seeded fixtures fill related fields together or leave them all empty, so the *combination* that contradicts never occurs in the harness. It occurs constantly in real data, because real data is filled in over weeks by different people.
 
 - **Look for it by reading a real record**, not a seeded one, and reading a whole card at once rather than field by field.
-- **The fix is usually the wording, not the logic.** Say what the app actually checked (`No surveyed pickup`) rather than what it inferred (`Planned`), and put the reconciliation in the gloss: "a method can be recorded before the coordinates are".
+- **The fix is usually the wording, not the logic.** Say what the app actually checked (`No scanned measurements`) rather than what it inferred (`Booked`), and put the reconciliation in the gloss: "a method can be recorded before the measurements are".
 - **Then seed the contradicting combination on purpose** so the case exists. It is a two-line fixture change and it is the only thing that keeps the wording honest.
 
 ### Two totals over different populations, printed as a pair, will be read as a ratio
 
 A footer or header strip that puts two aggregates side by side invites subtraction, and nothing stops a reader doing it when the two cover different sets of rows.
 
-**Measured:** `30,712 m drilled · 17,943 m planned` on a list of 130 holes, where the planned figure summed only the 71 holes linked to a plan. It reads as a programme 71% over plan. It is not a figure about the programme at all.
+**Measured:** `30,712 kg shipped · 17,943 kg booked` on a list of 130 parcels, where the booked figure summed only the 71 parcels linked to a booking. It reads as shipping running 71% over what was booked. It is not a figure about shipping as a whole.
 
-**Two things fix it and both are cheap.** Name the subset **on screen** beside the number (`(71 of 130 holes have a plan)`), not only in a tooltip, because the wrong reading happens at a glance and a tooltip is read after the conclusion. And gloss what each total's population is, including whether it covers the filtered set or only the visible page, because a pagination label sitting inches away invites the page reading too.
+**Two things fix it and both are cheap.** Name the subset **on screen** beside the number (`(71 of 130 parcels have a booking)`), not only in a tooltip, because the wrong reading happens at a glance and a tooltip is read after the conclusion. And gloss what each total's population is, including whether it covers the filtered set or only the visible page, because a pagination label sitting inches away invites the page reading too.
 
 **In a runbook**, own this in a case with a deliberately uneven fixture: one row that contributes to both totals and one that contributes to only one. A fixture where every row contributes to everything makes the two numbers equal and the defect invisible.
 
@@ -3839,11 +3839,11 @@ Most harnesses isolate rows by a unique **name**: a run-id-suffixed string keeps
 
 Playwright (and Cypress, and Testing Library) match an accessible name **case-insensitively** unless told otherwise. So a spec asking for `button "Save & Close"` finds a button labelled `Save & close`, and goes on finding it after every rename that keeps the letters. Any parity gate that lower-cases both sides before comparing is blind to it by construction.
 
-Swept across one repo's suites: **86 case-only mismatches in 30 spec files**, every one green, including **11 in a single file** for one submit button. The pattern is always the same drift, and it is the same direction every time: the app writes sentence case (`Create drill hole`), the spec writes Title Case (`Create Drill Hole`), because Title Case *reads* like a label.
+Swept across one repo's suites: **86 case-only mismatches in 30 spec files**, every one green, including **11 in a single file** for one submit button. The pattern is always the same drift, and it is the same direction every time: the app writes sentence case (`Create new parcel`), the spec writes Title Case (`Create New Parcel`), because Title Case *reads* like a label.
 
 - **It matters even though it passes.** The spec is the written record of what the UI says. A reader trusts it, quotes it into a runbook, and the runbook then tells a human tester to look for a button that does not exist by that name. It is also the tell for a real rename that nobody noticed.
 - **Add it to the locator gate as a ratchet, not a gate at zero:** report a name that matches the app source case-insensitively but **not** case-sensitively, seed the allow-list with what is outstanding, and fail if an entry stops mismatching so the list can only shrink. Fixing all of them at once means editing areas nobody has reviewed.
-- ⚠️ **Harvest the RAW source text, not quoted literals.** A label that is JSX text (`<Button>New Suite</Button>`) is absent from a literals-only haystack, so the check reports the *correct* spec as wrong. Verify every hit against the label's real source before changing it.
+- ⚠️ **Harvest the RAW source text, not quoted literals.** A label that is JSX text (`<Button>New service level</Button>`) is absent from a literals-only haystack, so the check reports the *correct* spec as wrong. Verify every hit against the label's real source before changing it.
 
 ### A declared minimum is not a minimum until something enforces it, and only an image will tell you
 
@@ -3857,7 +3857,7 @@ A layout primitive that takes `minWidth`-style props can apply them on the *inte
 
 Reading one surface's code can never surface this class of defect, because nothing in that file is wrong. A form described a measurement one way and the record's own page described the same measurement the opposite way, and each was coherent on its own terms: matching title, helper line, slider labels and derived descriptor on one side, matching tiles and rows on the other. The contradiction lived only in the comparison, which no file contains.
 
-**Measured:** a drilling app's survey form read a **positive** angle as pointing downwards ("90° = Vertical (straight down)", a negative one labelled "Upward angle (rare)"), while the record's page read a **negative** one that way. The database settled it: **1,058 of 1,058** readings were negative, and the parent records' own two angle columns 128 of 128 each. So the form told a geologist that every real reading in the system was a rare upward hole. The suite had been **asserting the form's version for two months**, which means it was defending the defect and a fix would have turned the run red.
+**Measured:** a data-entry web app's scan form read a **positive** time offset as running late ("90 = Very late", a negative one labelled "Early (rare)"), while the record's page read a **negative** one that way. The database settled it: **1,058 of 1,058** readings were negative, and the parent records' own two offset columns 128 of 128 each. So the form told a clerk that every real reading in the system was a rare early one. The suite had been **asserting the form's version for two months**, which means it was defending the defect and a fix would have turned the run red.
 
 - **Open the real data before believing either surface.** One query over the live tenant answered in seconds what neither file could. Where a value has a sign, a unit or a convention, the population is the arbiter, not the code.
 - **The fix is one shared function, not two corrected copies.** Both surfaces now call one helper whose bands are pinned by a unit test, so they cannot drift apart a third time. Two corrected copies is the same defect waiting.
@@ -3872,9 +3872,9 @@ Both failure modes make the DOM *smaller* than the real page, and an assertion t
 
 **A responsive shell can unmount the very thing under test.** jsdom reports a narrow viewport, so a split-pane layout puts its secondary pane behind a drawer. Two new cases asserting that a raw code no longer reached a cell **passed against a document containing no pane at all**, and one of them had been written as a pass before the drawer was ever opened.
 
-- **Pair every absence assertion with a positive anchor in the same test.** Assert a value you know is there (a seeded depth, the pane's own heading) before asserting what should not be. This is the §8 ungated-positive-control rule applied one tier down.
+- **Pair every absence assertion with a positive anchor in the same test.** Assert a value you know is there (a seeded weight, the pane's own heading) before asserting what should not be. This is the §8 ungated-positive-control rule applied one tier down.
 - **When a whole file's cases fail with an empty body, suspect the wrapper before the component.** Check what the page newly imports, then check the mocks and providers cover it.
-- ⚠️ **A phrase built from a label is not the phrase the user sees, in a test.** Where a helper composes wording from a display name, a mock that returns the field's raw name produces `No surveydate recorded`, not `No survey date recorded`. Assert the composed shape, or make the mock return realistic labels.
+- ⚠️ **A phrase built from a label is not the phrase the user sees, in a test.** Where a helper composes wording from a display name, a mock that returns the field's raw name produces `No scandate recorded`, not `No scan date recorded`. Assert the composed shape, or make the mock return realistic labels.
 
 ### An e2e harness that starts its own dev server can corrupt the one a human is using
 
@@ -3890,7 +3890,7 @@ Where the harness spawns a bundler's dev server from the same working directory,
 
 **The guard and the card are two separate edits, and nothing keeps them in step.** A panel written as `{(a || b || c) && <Panel>…</Panel>}` over a panel holding six values reads as correct in review, because the three fields it names really are fields of that card. Adding a fourth row is a change in one place; the condition above it is a change in another.
 
-**Measured on a water-log record page.** The guard named three columns and the card held six. On the real tenant those three were empty on **110 of 110** rows while two of the other three were filled on **110 of 110**, so the card never drew and two values recorded on every single record were shown on none of them. Nothing failed: not a test, not a type, not a build. The suite had passed 12/12 twice.
+**Measured on a damage-log record page.** The guard named three columns and the card held six. On the real tenant those three were empty on **110 of 110** rows while two of the other three were filled on **110 of 110**, so the card never drew and two values recorded on every single record were shown on none of them. Nothing failed: not a test, not a type, not a build. The suite had passed 12/12 twice.
 
 - **Build the rows, then count them.** A `panel(title, rows)` helper that filters falsy children and returns nothing on an empty result cannot fall out of step, because the question it asks is "did anything render". Each row already returns nothing when its own value is absent, so the panel's condition comes free.
 - **The tell is a boolean expression naming columns sitting directly above markup that names more columns than the expression does.** Count both sides.
@@ -3951,9 +3951,9 @@ Where the harness spawns a bundler's dev server from the same working directory,
 
 **The every-field both-ends round-trip (§3d) proves a value survived the trip only if the app could not have produced that value on its own.** Where a column is *sometimes* derived, a fixture that happens to agree with the derivation makes the case green whether the write survived or was silently regenerated, and the case reads as the strongest evidence in the file.
 
-**Measured on a core-recovery form, 2026-08-30.** An optional "core loss" field was overwritten on **both** save paths by `run length minus recovery`, so a geologist measuring the void in a core tray and typing `0.2` stored `0.5`. The field had been decoration since it was written. The round-trip case filled it with `0.5` on a 0 to 5 interval at 4.5 recovery, which is exactly what the derivation produces, so it asserted `0.5` and got `0.5` for months.
+**Measured on a received-weight form, 2026-08-30.** An optional "shortfall" field was overwritten on **both** save paths by `band width minus received weight`, so a clerk weighing what was left behind on a shelf and typing `0.2` stored `0.5`. The field had been decoration since it was written. The round-trip case filled it with `0.5` on a 0 to 5 weight band at 4.5 received, which is exactly what the derivation produces, so it asserted `0.5` and got `0.5` for months.
 
-- **Pick at least one fixture value the app could not have guessed.** The smell is a fixture whose numbers are all internally consistent: depths that add up, a percentage that matches its parts, a total that equals its components. Consistency is what makes it readable and also what makes it blind.
+- **Pick at least one fixture value the app could not have guessed.** The smell is a fixture whose numbers are all internally consistent: weights that add up, a percentage that matches its parts, a total that equals its components. Consistency is what makes it readable and also what makes it blind.
 - **The class is wider than a derived column.** Any value the app can supply on its own (a default, a carried-forward field, a stamped user or date, a computed label) is one the round-trip cannot distinguish from a survivor.
 - **Give the defect its own case rather than repairing the round-trip.** The round-trip's job is column *coverage*, so changing its fixture narrows what it proves elsewhere. A dedicated case can also cover clearing the field, which the round-trip never touches.
 
@@ -3961,7 +3961,7 @@ Where the harness spawns a bundler's dev server from the same working directory,
 
 **Approved-screens capture (§11) is not paperwork; it is a second pass over the area with a different bias.** A spec builds each fixture from nothing inside its own case, so it only ever meets the app in states its own setup produced. A capture script seeds one richer world once and then walks it, which puts the app into combinations no case creates.
 
-**Measured 2026-08-30.** A capture script's overlap step timed out, and the cause was an unlogged-depth warning firing about a gap the user was nowhere near. Every case in the file created its own gap in the same save, so none of them could ever see an *existing* gap being reported against an unrelated run. The suite had passed 24 of 24 minutes earlier.
+**Measured 2026-08-30.** A capture script's overlap step timed out, and the cause was an unrecorded-weight warning firing about a gap the user was nowhere near. Every case in the file created its own gap in the same save, so none of them could ever see an *existing* gap being reported against an unrelated entry. The suite had passed 24 of 24 minutes earlier.
 
 - **Treat a capture-script timeout as a finding, not a script bug.** The first instinct is to fix the locator. Read what is actually on screen first: a dialog intercepting a save is invisible to a locator waiting on the message that save would have produced.
 - **Seed the capture world to be messy on purpose.** A gap between records, a record with a zero in a field everyone fills, a parent already at its limit. Those are the states real data is full of and fixtures are not.
@@ -3971,7 +3971,7 @@ Where the harness spawns a bundler's dev server from the same working directory,
 
 **When a function's declaration and its caller name the same argument two different things, one of them is wrong about what the function does, and reading either alone will not tell you which.**
 
-**Measured 2026-08-30.** Two repositories declared `findGaps(holeId, totalDepth)` and both callers passed a *new interval's start depth*. The body used the argument only for the trailing gap and reported every interior gap regardless, so it answered a question nobody had asked: it listed unlogged stretches **deeper** than the record being saved. Reading the declaration alone reads as correct. Reading the call site alone reads as correct. The two lines side by side answer it in seconds.
+**Measured 2026-08-30.** Two repositories declared `findGaps(parcelId, totalWeight)` and both callers passed a *new weight band's start weight*. The body used the argument only for the trailing gap and reported every interior gap regardless, so it answered a question nobody had asked: it listed unrecorded stretches **heavier** than the record being saved. Reading the declaration alone reads as correct. Reading the call site alone reads as correct. The two lines side by side answer it in seconds.
 
 - **Grep the call sites of any function whose behaviour you are questioning, before reading its body.** The argument names at the call site are what the callers believe, and the body is what they get.
 - **The same tell covers a defaulted parameter a second caller inherited.** A shared component whose copy or behaviour names one caller's domain noun is right where it was born and wrong everywhere it was reused; make the noun a required prop so a third caller cannot forget.
@@ -4018,7 +4018,7 @@ Where the harness spawns a bundler's dev server from the same working directory,
 
 **A gloss prop that a wrapper reads only inside one branch type-checks, renders nothing, and leaves the group one label short.** Grepping the prop then reports full coverage over a page where one label reads as having no help, which is the group-inconsistency defect arriving through a prop rather than a decision.
 
-**Measured 2026-09-02.** A suite picker accepted `labelHelp` but honoured it only in its `stacked` branch, so a form passing the prop without `stacked` had 15 glossed labels and a sixteenth with none.
+**Measured 2026-09-02.** A service-level picker accepted `labelHelp` but honoured it only in its `stacked` branch, so a form passing the prop without `stacked` had 15 glossed labels and a sixteenth with none.
 
 - **The probe is one line:** a `page.evaluate` filtering every element under `main` whose computed `textDecorationStyle` is `dotted`, asserted against the field count.
 - **Pair it with one hover** that reads the tooltip back, so the count cannot be satisfied by an underline with no title behind it.
@@ -4028,7 +4028,7 @@ Where the harness spawns a bundler's dev server from the same working directory,
 
 **Where one progress bar serves several record types, its stages belong to different records, and a mapping function must not place a child on a stage only its parent can reach.** The vocabularies read alike, so the mapping looks obviously right.
 
-**Measured 2026-09-02.** A six-stage strip ends at *Approved*, which is a parent record being signed off by a person. The child's mapper returned that stage for a status meaning "the laboratory validated this reading", so **64,022 of 64,022** child rows drew a completed lifecycle while their parents sat unreviewed, and the parent's own page contradicted them one click away.
+**Measured 2026-09-02.** A six-stage strip ends at *Approved*, which is a parent record being signed off by a person. The child's mapper returned that stage for a status meaning "the depot checked this item in", so **64,022 of 64,022** child rows drew a completed lifecycle while their parents sat unreviewed, and the parent's own page contradicted them one click away.
 
 - **Give the child its own furthest-honest stage and let the existing fold do the lifting.** The behaviour the fold was written for survives; what goes is the claim made when the fold has nothing to add.
 - **The audit is per stage, not per mapping:** for each stage, ask *which record's action puts something here*. Any stage answered by a record other than the mapper's input is a defect waiting.
@@ -4048,7 +4048,7 @@ Where the harness spawns a bundler's dev server from the same working directory,
 
 **A count derived through a relationship that no real row carries is not an empty result, it is a wrong statement**, and it is stated in the app's own confident voice, often with a colour behind it.
 
-**Measured 2026-09-02.** A composition strip derived its quality-control counts through a foreign key that **0 of 12** rows on the dev tenant actually carried, so all 40 parent records read `0 QC · 0.0% insertion` in warning amber, over records whose own columns recorded nineteen QC inserts, while a list row two clicks away reported `QC 133/133 pass`. Three surfaces, three answers.
+**Measured 2026-09-02.** A summary strip derived its photo counts through a foreign key that **0 of 12** rows on the dev tenant actually carried, so all 40 parent records read `0 photos · 0.0% with photos` in warning amber, over records whose own columns recorded nineteen photos, while a list row two clicks away reported `photos 133/133 received`. Three surfaces, three answers.
 
 - **When a derived count is zero on 100% of real rows, the DISPLAY needs fixing whatever the cause.** Do that first; it is true either way.
 - ⚠️ **Then search the tracker before writing down WHY the join is empty, the sibling repo included.** The first write-up of this concluded that nothing wrote the foreign key. A search found the write path own issue already CLOSED, and the real root cause filed one hop earlier: no row carried the key the FIRST join needed, so no record could have had linked children whatever its own key said. One seed gap, two areas of consequences, and a duplicate issue avoided.

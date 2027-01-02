@@ -132,7 +132,7 @@ C = second environment (staging/preview). See `reference.md §1` for setup steps
 
 <!-- Derive the required-field set from the repo's source-of-truth (schema package,
      Zod module, OpenAPI spec, form validator — see the profile). Never eyeball the
-     UI's asterisk markers; derive from the canonical required/requiredForInput flag.
+     UI's asterisk markers; derive from the canonical required flag.
      List every required field explicitly. -->
 
 - **Tier:** Targeted
@@ -581,7 +581,8 @@ Filenames are **date-prefixed**, so the folder listing shows at a glance which s
      reachable regardless of repo).
    - The plugin git source: edit `reference.md` (and/or `SKILL.md`) in the
      plugin repo, commit, and bump `plugin.json` version (when the plugin source
-     is reachable from this session).
+     is reachable from this session). The plugin repo is public, so a lesson never
+     names or describes the project it came from.
    - If neither is reachable, record the lesson inline and note it must be
      propagated.
 3. **No generalization:** if nothing new generalizes, record "skill reviewed,

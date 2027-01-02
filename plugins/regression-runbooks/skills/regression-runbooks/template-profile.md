@@ -83,8 +83,8 @@
 - **Primary source:** `{{PLACEHOLDER — e.g. @acme/api-schema npm package; Zod schemas in src/schemas/; OpenAPI spec at openapi.yaml; TypeScript interfaces in src/models/}}`
 - **Authoritative for field list / column names:** `{{PLACEHOLDER — e.g. src/schemas/entities.ts — every entity's field list}}`
 - **Authoritative for enum values:** `{{PLACEHOLDER — e.g. src/schemas/enums.ts — enumValues array is the canonical set; backend-seeded code lists are NOT here (see §10)}}`
-- **Authoritative for required-field flags:** `{{PLACEHOLDER — e.g. requiredForInput: true in the schema; or the Zod .min(1) / .nonempty() in src/schemas/}}`
-- **Authoritative for labels / display names:** `{{PLACEHOLDER — e.g. label property in schema ui-meta; or i18n keys in src/locales/en.json}}`
+- **Authoritative for required-field flags:** `{{PLACEHOLDER — e.g. required: true in the schema; or the Zod .min(1) / .nonempty() in src/schemas/}}`
+- **Authoritative for labels / display names:** `{{PLACEHOLDER — e.g. label property in the schema's UI metadata; or i18n keys in src/locales/en.json}}`
 - **How to derive a field list for an entity** (exact import / code pattern):
 
   ```ts
@@ -281,7 +281,7 @@ Organisation (seeded; do not create in tests)
 ### Label-stability caveats
 
 `{{PLACEHOLDER — e.g.:
-- Labels come from the tenant field-label override provider; assert by canonical role+name, not text literal, where labels may change.
+- Labels can be renamed per tenant; assert by canonical role+name, not text literal, where labels may change.
 - Date picker inputs are named by the placeholder ("MM/DD/YYYY"), not the field label — use getByRole('textbox', { name: /date/i }) or getByLabel().
 - Chip/tag inputs expose an inner <input> role=textbox with aria-label set by the component's label prop.
 }}`
@@ -338,7 +338,7 @@ Re-validate this profile (lightly) whenever any of the following changes:
 - [ ] Auth mechanism changes (new SSO provider, new role, env-var rename)
 - [ ] Source-of-truth renamed, replaced, or re-pathed (§3) — **critical**: a renamed source silently corrupts every ledger derived from it; re-run Discovery for affected areas
 - [ ] New verification lane available (e.g. a DB helper added to globalSetup)
-- [ ] New component library quirk discovered → add to §9 and to reference.md §8 if generalizable
+- [ ] New component library quirk discovered → add to §9 and to reference.md §8 if generalizable (the plugin repo is public, so a lesson there never names or describes this project)
 
 **Last validated:** `{{PLACEHOLDER — e.g. 2026-06-19 by @you — initial profile}}`
 **Next scheduled check:** `{{PLACEHOLDER — e.g. on next major dependency bump or quarterly}}`
