@@ -61,15 +61,18 @@ builder.Services.AddSingleton<ICurrentUser, CurrentUser>();
 builder.Services.AddJwtAuth(builder.Configuration);
 builder.Services.AddAuthorization();
 builder.Services.AddSignalR();
+var knownProxies = builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [];
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
+    // With both lists empty the middleware trusts every sender, so forwarding stays off until a proxy is named.
+    if (knownProxies.Length == 0) return;
+
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
     // Trust only the named proxies, or a client can pick its own address and so its own rate-limit key.
     // KnownIPNetworks is .NET 10; on .NET 8 and 9 clear KnownNetworks instead.
     o.KnownIPNetworks.Clear();
     o.KnownProxies.Clear();
-    foreach (var proxy in builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [])
-        o.KnownProxies.Add(IPAddress.Parse(proxy));
+    foreach (var proxy in knownProxies) o.KnownProxies.Add(IPAddress.Parse(proxy));
 });
 // Login is limited per client address (§13.4).
 builder.Services.Add<App>RateLimiting(builder.Configuration);
@@ -186,7 +189,7 @@ public static class AuthCli
 
 > **Production hardening lives here too.** The sample above is the minimal shape; a real composition root also wires host-level **infrastructure** the blueprint doesn't spell out inline (none of it business logic): **fail-fast config guards** (refuse to start in Production on a wildcard `AllowedHosts`, a missing or `localhost` SPA origin, or any `Integrations:*` seam set to `Fake`, §6.6); a **transport size ceiling** (`Kestrel` `MaxRequestBodySize` + `FormOptions.MultipartBodyLengthLimit`) if you accept uploads; and, for a managed cloud database, a data source whose credential comes from the platform identity (e.g. an Entra-token password provider via `DefaultAzureCredential`), a no-op in dev. These are composition concerns, so they stay in the root.
 
-> **Behind a reverse proxy, the client address is only as true as the proxy list.** Without `UseForwardedHeaders` every request appears to come from the proxy, so a limiter keyed on the client address puts every user in one bucket and one attacker locks everyone out. Trusting forwarded headers from any sender is the opposite failure: a client writes its own address and dodges the limit. Name the proxies in config, run the middleware before anything reads the address, and put `UseRateLimiter` after authentication so a policy can key on the user where that suits better. Clearing the lists removes their loopback defaults, so with no proxies configured nothing is trusted, a sidecar proxy that reaches the app over loopback included; name `IPAddress.Loopback` and `IPAddress.IPv6Loopback` in that case.
+> **Behind a reverse proxy, the client address is only as true as the proxy list.** Without `UseForwardedHeaders` every request appears to come from the proxy, so a limiter keyed on the client address puts every user in one bucket and one attacker locks everyone out. Trusting forwarded headers from any sender is the opposite failure: a client writes its own address and dodges the limit. Name the proxies in config, run the middleware before anything reads the address, and put `UseRateLimiter` after authentication so a policy can key on the user where that suits better. Clearing both lists and adding nothing does the opposite of what it looks like: the middleware skips its check and trusts every sender. So leave `ForwardedHeaders` unset until at least one proxy is named. Clearing also removes the loopback defaults, so name `IPAddress.Loopback` and `IPAddress.IPv6Loopback` for a sidecar proxy that reaches the app over loopback. An integration test sends a spoofed `X-Forwarded-For` with no proxy configured and asserts that the client address did not change.
 
 > **Security headers survive an error response only when they are set as the response starts.** The exception handler clears the response before it writes the error envelope, so headers a middleware set on the way in are gone from every 500. Register them with `OnStarting` instead, which runs just before the headers are sent, whatever wrote the response:
 
