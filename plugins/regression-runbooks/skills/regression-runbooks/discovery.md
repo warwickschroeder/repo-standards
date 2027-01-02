@@ -188,7 +188,7 @@ profile) when extracting items:
 - **Enums / code lists:** check whether the form's option set matches the
   canonical enum values. A hard-coded JSX array that diverges from canonical is
   a drift finding, not just a test item.
-- **Required fields:** derive from the canonical `required` / `requiredForInput`
+- **Required fields:** derive from the canonical `required`
   flags, not by eyeballing `*` markers in the UI (those may be cosmetic only or
   may be missing where the rule is enforced in JS, not HTML).
 - **Validation rules:** prefer reading from the canonical schema or validator
@@ -390,9 +390,9 @@ Split when the area contains more than one of these signals:
   validation rules (they are effectively sub-areas).
 - Distinct **permission gates** that require different auth contexts to test —
   each gate is a separate run profile.
-- Unrelated entity lifecycles share a page only by navigation (e.g. a "lab
-  management" page that hosts independent CRUD surfaces for laboratories,
-  standards, and suites).
+- Unrelated entity lifecycles share a page only by navigation (e.g. a "depot
+  management" page that hosts independent CRUD surfaces for depots,
+  carriers, and service levels).
 
 When you split: each sub-area gets its own runbook file; a parent
 `docs/runbooks/<cluster>.md` (or `README.md`) links them and documents the
